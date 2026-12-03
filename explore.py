@@ -4,6 +4,12 @@
 перебирает активные кнопки/ссылки, а при каждом переходе на новую
 страницу делает скриншот (первой и всех последующих страниц).
 
+Обход — в глубину С ВОЗВРАТОМ: алгоритм кликает каждую непопробованную
+переходную цель на текущей странице; когда они исчерпаны, возвращается
+на родительскую страницу (из истории навигации) и кликает там следующую
+непопробованную цель. Так охвачены ВСЕ активные переходы, а не только
+один путь вглубь.
+
 Защитные правила (как и в automate.py):
 - запускается только при явном opt-in из интерфейса;
 - headless-режим и disposable-профиль (.browser-profile);
@@ -25,8 +31,8 @@ import reactor as fs
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROFILE_DIR = os.path.join(HERE, ".browser-profile")
 
-DEFAULT_MAX_PAGES = 10
-DEFAULT_MAX_CLICKS = 10
+DEFAULT_MAX_PAGES = 40
+DEFAULT_MAX_CLICKS = 40
 NAV_TIMEOUT_MS = 20000
 SETTLE_MS = 1200
 
@@ -94,8 +100,8 @@ def dom_hash(page):
 
 
 class Explorer:
-    """Открывает сайт, читает страницы, кликает активные переходы,
-    делает скриншот при каждом смене страницы."""
+    """Открывает сайт, читает страницы, кликает активные переходы
+    со возвратом, делает скриншот при каждом посещении новой страницы."""
 
     def __init__(self, url, outdir, max_pages=DEFAULT_MAX_PAGES,
                  max_clicks=DEFAULT_MAX_CLICKS, headless=True):
@@ -109,6 +115,7 @@ class Explorer:
         self.slug = slugify(url)
         self.pages = []
         self.notes = []
+        self.visited_urls = set()
 
     async def _collect(self, page):
         return await page.evaluate(COLLECT_JS)
@@ -186,8 +193,24 @@ class Explorer:
         except Exception:
             return False
 
+    async def _goto(self, page, url):
+        """Безопасный переход/возврат по URL."""
+        try:
+            await page.goto(url, wait_until="domcontentloaded",
+                            timeout=NAV_TIMEOUT_MS)
+            await page.wait_for_timeout(SETTLE_MS)
+            return True
+        except Exception as e:
+            self.notes.append(f"переход/возврат не удался: {type(e).__name__}")
+            return False
+
     async def run(self, on_page=None, stop_event=None):
-        """Возвращает список страниц; в self.notes — события (captcha, budget…)."""
+        """Возвращает список страниц; в self.notes — события (captcha, budget…).
+
+        Обход в глубину с возвратом: на каждой странице кликаются все
+        непопробованные переходные цели; когда они исчерпаны — возвращаемся
+        на родительскую страницу и продолжаем. Скриншот делается только при
+        посещении НОВОЙ страницы."""
         from playwright.async_api import async_playwright
 
         async with async_playwright() as pw:
@@ -202,49 +225,92 @@ class Explorer:
                     self.notes.append("первая страница содержит CAPTCHA — анализ остановлен")
                     return self.pages
                 await self._record(page, 1, on_page)
+                self.visited_urls.add(page.url)
 
-                tried = set()
-                for _ in range(self.max_clicks):
+                # Стек пути навигации: список URL посещённых страниц,
+                # последний элемент — текущая страница.
+                stack = [page.url]
+                tried = set()  # ключи (kind, text, href) уже кликнутых целей
+                clicks = 0
+
+                while True:
                     if stop_event is not None and stop_event.is_set():
                         self.notes.append("остановлено пользователем")
                         break
                     if len(self.pages) >= self.max_pages:
                         self.notes.append(f"достигнут лимит страниц ({self.max_pages})")
                         break
-                    targets = await self._targets(page)
-                    if not targets:
-                        self.notes.append("активных переходов больше нет")
+                    if clicks >= self.max_clicks:
+                        self.notes.append(f"достигнут лимит кликов ({self.max_clicks})")
                         break
-                    target = None
+
+                    # Собираем цели на текущей странице и оставляем непопробованные.
+                    targets = await self._targets(page)
+                    candidates = []
                     for t in targets:
                         key = (t["kind"], t["text"], t.get("href", ""))
                         if key not in tried:
-                            target = t
-                            break
-                    if target is None:
-                        self.notes.append("все переходы уже пройдены")
-                        break
-                    tried.add((target["kind"], target["text"],
-                               target.get("href", "")))
+                            candidates.append(t)
 
-                    url_before, dom_before = page.url, await dom_hash_async(page)
-                    try:
-                        await target["el"].click(timeout=10000)
-                        await page.wait_for_timeout(SETTLE_MS)
-                    except Exception as e:
-                        self.notes.append(
-                            f"клик по «{target['text'][:30]}» не удался: "
-                            f"{type(e).__name__}")
+                    if candidates:
+                        t = candidates[0]
+                        key = (t["kind"], t["text"], t.get("href", ""))
+                        tried.add(key)
+                        clicks += 1
+
+                        # Защита от всплывающих окон: запомнить число вкладок
+                        # до клика и закрыть любые новые.
+                        pages_before = len(ctx.pages)
+                        url_before, dom_before = page.url, await dom_hash_async(page)
+                        try:
+                            await t["el"].click(timeout=10000)
+                            await page.wait_for_timeout(SETTLE_MS)
+                        except Exception as e:
+                            self.notes.append(
+                                f"клик по «{t['text'][:30]}» не удался: "
+                                f"{type(e).__name__}")
+                            continue
+                        try:
+                            while len(ctx.pages) > pages_before:
+                                await ctx.pages[-1].close()
+                        except Exception:
+                            pass
+
+                        url_after, dom_after = page.url, await dom_hash_async(page)
+                        if url_after == url_before and dom_after == dom_before:
+                            continue  # кнопка непереходная — следующая цель
+
+                        if await self._has_captcha(page):
+                            self.notes.append(
+                                "какая-то страница содержит CAPTCHA — анализ остановлен")
+                            break
+
+                        if url_after in self.visited_urls:
+                            # Эта страница уже посетена другим путём — не
+                            # дублируем скриншот, возвращаемся к родителю.
+                            self.notes.append(
+                                f"страница уже посетена — возврат: {url_after[:80]}")
+                            if not await self._goto(page, stack[-1]):
+                                break
+                            continue
+
+                        # Новая страница: записываем, кладём в стек.
+                        await self._record(page, len(self.pages) + 1, on_page)
+                        self.visited_urls.add(url_after)
+                        stack.append(url_after)
                         continue
 
-                    url_after, dom_after = page.url, await dom_hash_async(page)
-                    if url_after == url_before and dom_after == dom_before:
-                        continue  # страница не изменилась — кнопка непереходная
-                    if await self._has_captcha(page):
-                        self.notes.append(
-                            f"какая-то страница содержит CAPTCHA — анализ остановлен")
-                        break
-                    await self._record(page, len(self.pages) + 1, on_page)
+                    # На текущей странице нет непопробованных целей —
+                    # возврат вверх по стеку.
+                    if len(stack) > 1:
+                        stack.pop()
+                        if not await self._goto(page, stack[-1]):
+                            break
+                        continue
+
+                    # Вернулись к начальной странице — всё исчерпано.
+                    self.notes.append("все переходы уже пройдены")
+                    break
             finally:
                 await ctx.close()
         return self.pages
