@@ -13,10 +13,7 @@
   "monitor_touch": "off",
   "clipboard": "off",
   "notify": "on",
-  "ct": "off",
-  "ct_minutes": "60",
   "country": "",
-  "ct_keywords": "goldapple, gold-apple",
   "identities": [
     {
       "email": "you+abuse@example.com",

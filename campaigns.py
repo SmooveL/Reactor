@@ -6,7 +6,6 @@ tell you nothing. Signals from shared infrastructure are therefore discounted, a
 every link carries the reason it was drawn so you can throw it out.
 """
 import re
-from datetime import datetime
 
 # Infrastructure so widely used that sharing it means nothing.
 COMMON_NS = re.compile(r"cloudflare|amazonaws|azure|godaddy|namecheap|dnspod|alidns|"
