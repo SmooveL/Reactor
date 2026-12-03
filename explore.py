@@ -164,12 +164,20 @@ class Explorer:
                     "e => e.disabled || e.getAttribute('aria-disabled') === 'true'")
                 if disabled:
                     continue
+<<<<<<< HEAD
                 href = ""
                 if tag == "a":
                     href = (await el.evaluate("e => e.href") or "").strip()
                 if SUBMIT_PAT.search(text or href):
                     continue  # правила проекта: не трогать отправку/вход
                 if tag == "a":
+=======
+                if SUBMIT_PAT.search(text or href):
+                    continue  # правила проекта: не трогать отправку/вход
+                if tag == "a":
+                    href_attr = await el.get_attribute("href") or ""
+                    href = (await el.evaluate("e => e.href") or "").strip()
+>>>>>>> 17fb884c9e31b9514b7e1c628f201cf54febb1f6
                     if not href or NON_NAV_PAT.match(href):
                         continue
                     if not same_registrable(href, self.url):

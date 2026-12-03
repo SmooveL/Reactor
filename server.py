@@ -53,7 +53,14 @@ DEFAULT_CONFIG = {
     "monitor_touch": "off",
     "clipboard": "off",
     "notify": "on",
+<<<<<<< HEAD
     "country": "",
+=======
+    "ct": "off",
+    "ct_minutes": "60",
+    "country": "",
+    "ct_keywords": "goldapple, gold-apple",
+>>>>>>> 17fb884c9e31b9514b7e1c628f201cf54febb1f6
     "identities": [],
     "legit_domains": list(fs.DEFAULT_LEGIT_DOMAINS),
     "active": 0,
@@ -65,6 +72,10 @@ STATE = {
     "detect": {"running": False, "status": "", "result": [], "error": ""},
     "monitor_stop": threading.Event(), "monitor_now": "", "monitor_last": "",
     "clip_stop": threading.Event(), "clip_hits": None,
+<<<<<<< HEAD
+=======
+    "ct_stop": threading.Event(), "ct_running": False, "ct_last": None,
+>>>>>>> 17fb884c9e31b9514b7e1c628f201cf54febb1f6
     "explore_stop": threading.Event(),
     "explore": {"running": False, "stage": "", "url": "", "host": "",
                 "pages_done": 0, "max_pages": explore.DEFAULT_MAX_PAGES,
@@ -403,6 +414,47 @@ def clipboard_loop():
         STATE["clip_stop"].wait(2)
 
 
+<<<<<<< HEAD
+=======
+def ct_keywords(cfg):
+    return [k.strip().lower() for k in str(cfg.get("ct_keywords", "")).split(",") if k.strip()]
+
+
+def ct_loop():
+    """Отслеживает новые сертификаты похожих доменов в логах Certificate Transparency."""
+    while not STATE["ct_stop"].is_set():
+        cfg = load_config()
+        if cfg.get("ct") == "on":
+            kws = ct_keywords(cfg)
+            if kws:
+                try:
+                    STATE["ct_running"] = True
+                    r = ctwatch.scan(kws)
+                    STATE["ct_last"] = r
+                    if r["new"] and cfg.get("notify") == "on":
+                        top = max(r["new"], key=lambda h: h["score"])
+                        notify.send(
+                            "Reactor — новый похожий сертификат",
+                            f"Найдено кандидатов: {len(r['new'])}, главный: {top['domain']}",
+                            "; ".join(top["why"])[:80],
+                        )
+                except Exception as e:
+                    STATE["ct_last"] = {
+                        "new": [],
+                        "errors": {"scan": str(e)[:120]},
+                        "searched": [],
+                        "hits": ctwatch.load_state().get("hits", []),
+                    }
+                finally:
+                    STATE["ct_running"] = False
+        try:
+            mins = max(15, int(load_config().get("ct_minutes") or 60))
+        except ValueError:
+            mins = 60
+        STATE["ct_stop"].wait(mins * 60)
+
+
+>>>>>>> 17fb884c9e31b9514b7e1c628f201cf54febb1f6
 def read_runs(limit=50):
     runs = []
     if os.path.exists(RUNS_LOG):
@@ -478,6 +530,24 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/detect-status":
             return self._send(200, {**STATE["detect"], "config": load_config()})
 
+<<<<<<< HEAD
+=======
+        if route == "/api/ct-status":
+            cfg = load_config()
+            st = ctwatch.load_state()
+            return self._send(200, {
+                "on": cfg.get("ct") == "on",
+                "minutes": cfg.get("ct_minutes"),
+                "keywords": cfg.get("ct_keywords"),
+                "running": STATE["ct_running"],
+                "last_scan": st.get("last_scan"),
+                "errors": st.get("last_errors") or {},
+                "searched": st.get("last_searched") or [],
+                "hits": st.get("hits", [])[:60],
+                "notify": cfg.get("notify") == "on",
+            })
+
+>>>>>>> 17fb884c9e31b9514b7e1c628f201cf54febb1f6
         if route == "/api/clipboard":
             return self._send(200, {
                 "on": load_config().get("clipboard") == "on",
@@ -669,6 +739,12 @@ class Handler(BaseHTTPRequestHandler):
                 item("Уведомления на рабочем столе", cfg.get("notify") == "on",
                      "оповещает о блокировке, снятии домена и готовности жалобы в ICANN",
                      "только macOS; включается на вкладке «Жалоба»"),
+<<<<<<< HEAD
+=======
+                item("Мониторинг сертификатов (CT)", cfg.get("ct") == "on",
+                     "находит похожие домены в публичных логах сертификатов до начала рассылки",
+                     "включается на вкладке «Жалоба»"),
+>>>>>>> 17fb884c9e31b9514b7e1c628f201cf54febb1f6
                 item("Мониторинг буфера обмена", cfg.get("clipboard") == "on",
                      "перехватывает фишинговые ссылки сразу после копирования",
                      "включается на вкладке «Жалоба»; хранит только ссылки"),
@@ -884,6 +960,12 @@ if __name__ == "__main__":
     if load_config().get("clipboard") == "on":
         STATE["clip_thread"] = threading.Thread(target=clipboard_loop, daemon=True)
         STATE["clip_thread"].start()
+<<<<<<< HEAD
+=======
+    if load_config().get("ct") == "on":
+        STATE["ct_thread"] = threading.Thread(target=ct_loop, daemon=True)
+        STATE["ct_thread"].start()
+>>>>>>> 17fb884c9e31b9514b7e1c628f201cf54febb1f6
     host = os.environ.get("REACTOR_HOST", "127.0.0.1")
     srv = ThreadingHTTPServer((host, PORT), Handler)
     print(f"Reactor GUI -> http://{host}:{PORT}   (Ctrl-C to stop)")
