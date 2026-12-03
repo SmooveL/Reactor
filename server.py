@@ -702,8 +702,12 @@ if __name__ == "__main__":
     if load_config().get("ct") == "on":
         STATE["ct_thread"] = threading.Thread(target=ct_loop, daemon=True)
         STATE["ct_thread"].start()
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    print(f"reactor GUI -> http://127.0.0.1:{PORT}   (localhost only, Ctrl-C to stop)")
+    # REACTOR_HOST позволяет переопределить адрес слушателя (нужен для Docker:
+    # по умолчанию 0.0.0.0, чтобы проброшенный порт 8420 работал из хоста).
+    # Локальный запуск без переменной остаётся «только 127.0.0.1».
+    host = os.environ.get("REACTOR_HOST", "127.0.0.1")
+    srv = ThreadingHTTPServer((host, PORT), Handler)
+    print(f"reactor GUI -> http://{host}:{PORT}   (Ctrl-C to stop)")
     try:
         webbrowser.open(f"http://127.0.0.1:{PORT}")
     except Exception:

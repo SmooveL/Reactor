@@ -1,6 +1,6 @@
 {
   "reporter_email": "you+abuse@example.com",
-  "reporter_name": "A concerned internet user",
+  "reporter_name": "Специалист по защите бренда",
   "urlscan_key": "",
   "vt_key": "",
   "smtp_host": "",
@@ -16,13 +16,21 @@
   "ct": "off",
   "ct_minutes": "60",
   "country": "",
-  "ct_keywords": "telegram, whatsapp",
+  "ct_keywords": "goldapple, gold-apple",
   "identities": [
     {
       "email": "you+abuse@example.com",
-      "name": "A concerned internet user",
+      "name": "Специалист по защите бренда",
       "gmail_index": ""
     }
+  ],
+  "legit_domains": [
+    "goldapple.ru",
+    "goldapple.kz",
+    "goldapple.by",
+    "goldapple.sa",
+    "goldapple.qa",
+    "goldapple.ae"
   ],
   "active": 0
 }

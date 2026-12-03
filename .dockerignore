@@ -1,0 +1,25 @@
+# Сохраняем на хосте, не забираем в образ
+config.json
+.env
+.env.*
+
+# Рабочие данные
+reports/
+recipes/
+.browser-profile/
+
+# Git, окружения, кэши
+.git
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS / editors / logs
+.DS_Store
+__MACOSX/
+.idea/
+.vscode/
+*.log
+*.tmp
