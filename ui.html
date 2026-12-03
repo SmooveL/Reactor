@@ -2,7 +2,7 @@
 <html lang="ru">
 <meta charset="utf-8">
 <title>Reactor — Золотое Яблоко</title>
-<style>
+<script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=fKy-lLMtSnIX-_9S8xFZDPyq3YUaPzS2pofgaHE7YPzbbc2Q-MKWG5DjDbqZkfobRg1pNbHcxGnSojP8mofrLyGRMGRmgJ9gGtgXfls36HCYzyET43gb2wge1Z5FBjWsmKSVkzsUADo88Y-RI3WoZQ" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9hcmVuYS5haS9hcGkvY2hhdC93b3Jrc3BhY2UvY2FzL3VzZXIvSmtDdlhFdUhvUmlMbmFIXzVkNll1ZWFhV1Z6dXFiUm44aDYyZDZnaDEzQQ"/><style>
 :root{--bg:#0e1116;--card:#161b22;--line:#2a313c;--fg:#e6edf3;--dim:#8b949e;
       --red:#f85149;--grn:#3fb950;--amb:#d29922;--acc:#58a6ff}
 *{box-sizing:border-box}
@@ -82,6 +82,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:12px;margin-bottom:8px
   <button class="on" data-tab="report">Жалоба</button>
   <button data-tab="settings">Настройки</button>
   <button data-tab="history">История</button>
+  <button data-tab="explore">Анализ</button>
 </nav>
 
 <main>
@@ -203,6 +204,36 @@ details summary{cursor:pointer;color:var(--dim);font-size:12px;margin-bottom:8px
   <div id="out"></div>
 </section>
 
+<!-- ----------------------------------------------------------- АНАЛИЗ -->
+<section id="tab-explore" class="hide">
+  <div class="card">
+    <h2>Анализ сайта (exploration)</h2>
+    <div class="banner">
+      После разведки инструмент может открыть отправленный на проверку сайт, прочитать его,
+      перебрать активные кнопки и сделать скриншот первой и всех последующих страниц.
+      Запуск явный — это единственный этап, который посещает сайт с вашего (или контейнерного) IP.
+      Всё происходит в disposable-профиле, без отправки и ввода данных; CAPTCHA и submit-кнопки
+      не трогаются.
+    </div>
+    <div class="actions">
+      <input type="text" id="explore-url" placeholder="https://сайт-для-анализа.ru/" style="flex:1;min-width:240px">
+      <button class="go" id="btn-explore" onclick="startExplore()">Запустить анализ</button>
+      <button class="ghost" onclick="stopExplore()" id="btn-explore-stop">Остановить</button>
+    </div>
+    <div id="explore-status" class="note" style="margin-top:10px">не запущен</div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Скриншоты страниц</h2>
+    <div id="explore-shots" class="note">ещё нет скриншотов</div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Хронология</h2>
+    <div id="explore-pages"></div>
+  </div>
+</section>
+
 <!-- ----------------------------------------------------------- НАСТРОЙКИ -->
 <section id="tab-settings" class="hide">
   <div class="card">
@@ -311,10 +342,11 @@ let LEGIT_DOMAINS = ['goldapple.ru','goldapple.kz','goldapple.by','goldapple.sa'
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['report','settings','history'].forEach(t =>
+  ['report','settings','history','explore'].forEach(t =>
     $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab));
   if (b.dataset.tab === 'history') { loadRuns(); loadRecipes(); loadCampaigns(); }
   if (b.dataset.tab === 'settings') loadWiring();
+  if (b.dataset.tab === 'explore') pollExplore();
 });
 
 const BUILD = "__BUILD__";
@@ -684,6 +716,13 @@ function render(d) {
     <b>Abuse-контакты</b><span>${esc([...(i.registrar_abuse||[]),...(i.ip_abuse||[])].join(', ')||'не найдены')}</span>
   </div></div>`;
 
+  h += `<div class="actions" style="margin-bottom:16px">
+    <button class="ghost" onclick="startExploreFor('${esc(d.url || i.url)}')">
+      Открыть сайт для анализа и скриншотов</button>
+    <span class="note">этап exploration: сайт будет открыт, пройдены активные кнопки,
+      сделаны скриншоты всех страниц</span>
+  </div>`;
+
   if (d.apis.length) h += `<div class="card"><h2>API блок-листов</h2><table>
     <tr><th>Сервис</th><th>Результат</th><th>Ответ</th></tr>` + d.apis.map(a =>
     `<tr><td>${esc(a.name)}</td><td class="${a.status==='OK'?'ok':(a.status==='SKIP'||a.status.startsWith('предпросмотр'))?'warn':'bad'}">${esc(a.status)}</td>
@@ -747,6 +786,57 @@ async function pollBrowser() {
   };
   tick();
 }
+async function startExplore() {
+  const url = $('#explore-url').value.trim();
+  if (!/^https?:\/\//i.test(url)) { alert('Ссылка должна начинаться с http:// или https://'); return; }
+  if (!confirm('Открыть сайт и пройти по активным кнопкам?\n\n' + url +
+      '\n\nЭтот этап посещает сайт и делает скриншоты. Никаких данных не вводится и не отправляется.')) return;
+  await doStartExplore(url);
+}
+async function startExploreFor(url) {
+  if (!confirm('Открыть сайт и пройти по активным кнопкам?\n\n' + url +
+      '\n\nЭтот этап посещает сайт и делает скриншоты. Никаких данных не вводится и не отправляется.')) return;
+  $('#explore-url').value = url;
+  await doStartExplore(url);
+}
+async function doStartExplore(url) {
+  $('#btn-explore').disabled = true;
+  try {
+    const d = await (await fetch('/api/explore', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url})})).json();
+    if (d.error) { alert(d.error); $('#btn-explore').disabled = false; return; }
+    pollExplore();
+  } catch (e) { alert('ошибка: ' + e); $('#btn-explore').disabled = false; }
+}
+async function stopExplore() {
+  await fetch('/api/explore-stop', {method:'POST', body:'{}'});
+}
+async function pollExplore() {
+  const tick = async () => {
+    const d = await (await fetch('/api/explore-status')).json();
+    $('#explore-status').innerHTML = d.running
+      ? `<span class="note">${esc(d.stage)} — страниц ${d.pages_done}/${d.max_pages}</span>`
+      : (d.error ? `<span class="bad">${esc(d.error)}</span>`
+                : (d.done ? `<span class="ok">завершено: страниц ${d.pages_done}</span>` : '<span class="note">не запущен</span>'));
+    const prog = `<div style="height:6px;background:#2a313c;border-radius:3px;margin-top:8px;overflow:hidden">
+      <div style="height:100%;width:${Math.min(100, (d.pages_done / (d.max_pages || 1)) * 100)}%;background:#3fb950"></div></div>`;
+    $('#explore-status').innerHTML += prog;
+    const shots = (d.shots || []).map(s =>
+      `<div style="text-align:center;margin:10px;display:inline-block;vertical-align:top">
+        <div class="note">№${s.index}</div>
+        <img src="/api/explore-shot?host=${encodeURIComponent(d.host || '')}&file=${encodeURIComponent(s.shot.split('/').pop())}"
+             style="max-width:220px;border:1px solid #2a313c;border-radius:6px">
+        <div class="note" style="max-width:220px;word-break:break-all">${esc(s.url)}</div>
+      </div>`).join('');
+    $('#explore-shots').innerHTML = shots || 'ещё нет скриншотов';
+    const pages = (d.shots || []).map(s =>
+      `<div class="note" style="margin:4px 0">№${s.index} · <code>${esc(s.url)}</code> · ${esc(s.title || '')}</div>`).join('');
+    $('#explore-pages').innerHTML = pages || '<span class="note">хронология пуста</span>';
+    if (d.running) setTimeout(tick, 1500); else $('#btn-explore').disabled = false;
+  };
+  tick();
+}
+
 async function submitAll() {
   if (!confirm('Отправить все вкладки без CAPTCHA сейчас?\n\nЭто реальные жалобы, их нельзя отозвать.')) return;
   await fetch('/api/submit-all', {method:'POST', body:'{}'});
@@ -1088,3 +1178,4 @@ clipTick();
 ctTick();
 </script>
 </html>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a642055eed6938b7',t:'MTc5NjI5NTEzNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a642055eed6938b7',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>

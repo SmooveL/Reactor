@@ -151,6 +151,21 @@ def record_check(host, result):
     return save(c)
 
 
+def record_exploration(host, pages, notes=None):
+    """Записывает обход сайта (exploration) в дело: страницы со скриншотами."""
+    c = touch(host)
+    if pages:
+        c["exploration"] = {
+            "pages": pages,
+            "notes": list(notes or []),
+            "ts": now(),
+        }
+        c["last_activity"] = now()
+    elif notes:
+        c.setdefault("exploration", {})["notes"] = list(notes)
+    return save(c)
+
+
 def summary(c):
     v = c.get("vendors", {}).values()
     emails = c.get("emails", {}).values()
