@@ -1,0 +1,18 @@
+services:
+  reactor:
+    build: .
+    container_name: reactor
+    # Примечание: host networking (network_mode: host) не подходит для
+    # Docker Desktop на Windows — хост не доходит до контейнера по
+    # 127.0.0.1 (docker/for-win issue #14102). Используем привычный проброс
+    # порта; сервер слушает 0.0.0.0 через переменную REACTOR_HOST (см. server.py).
+    ports:
+      - "8420:8420"
+    environment:
+      REACTOR_HOST: 0.0.0.0
+    volumes:
+      # Бинд-монтируем проект в контейнер, чтобы:
+      # - config.json с API-ключами жил на хосте (и не попадал в образ);
+      # - reports/, recipes/, .browser-profile/ сохранялись между запусками.
+      - .:/app
+    restart: unless-stopped

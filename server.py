@@ -20,10 +20,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import automate
 import bundle
+import explore
 import campaigns
 import casefile
 import channels
-import ctwatch
 import escalate
 import gmailslots
 import intake
@@ -53,10 +53,7 @@ DEFAULT_CONFIG = {
     "monitor_touch": "off",
     "clipboard": "off",
     "notify": "on",
-    "ct": "off",
-    "ct_minutes": "60",
     "country": "",
-    "ct_keywords": "goldapple, gold-apple",
     "identities": [],
     "legit_domains": list(fs.DEFAULT_LEGIT_DOMAINS),
     "active": 0,
@@ -68,7 +65,10 @@ STATE = {
     "detect": {"running": False, "status": "", "result": [], "error": ""},
     "monitor_stop": threading.Event(), "monitor_now": "", "monitor_last": "",
     "clip_stop": threading.Event(), "clip_hits": None,
-    "ct_stop": threading.Event(), "ct_running": False, "ct_last": None,
+    "explore_stop": threading.Event(),
+    "explore": {"running": False, "stage": "", "url": "", "host": "",
+                "pages_done": 0, "max_pages": explore.DEFAULT_MAX_PAGES,
+                "shots": [], "notes": [], "error": "", "done": False},
 }
 
 
@@ -271,6 +271,43 @@ def start_browser(url, values, site_ids, host):
     return {"started": True, "count": len(site_ids or SITES)}
 
 
+def run_explorer(url, host, max_pages=None):
+    """Фоновый запуск этапа exploration: открывает сайт, читает страницы,
+    кликает активные переходы, делает скриншот при каждой смене страницы."""
+    st = STATE["explore"]
+    st.update(running=True, stage="открытие сайта…", url=url, host=host,
+              pages_done=0, shots=[], notes=[], error="", done=False)
+    outdir = os.path.join(REPORTS, host or "target")
+    pages_holder = []
+
+    def on_page(rec):
+        pages_holder.append(rec)
+        st.update(
+            stage=f"страница {rec['index']}",
+            pages_done=len(pages_holder),
+            shots=st["shots"] + [{"index": rec["index"], "url": rec["url"],
+                                 "title": rec.get("title", ""),
+                                 "shot": rec.get("shot", "")}],
+            url=rec["url"],
+        )
+
+    try:
+        ex = explore.run(
+            url, outdir,
+            max_pages=max_pages or explore.DEFAULT_MAX_PAGES,
+            on_page=on_page,
+            stop_event=STATE["explore_stop"],
+        )
+        st.update(stage="завершено", running=False, done=True)
+        if ex.notes:
+            st["notes"] = ex.notes
+        casefile.record_exploration(host or "target", pages_holder, ex.notes)
+    except Exception as e:
+        st.update(stage="ошибка", running=False, done=True,
+                  error=f"{type(e).__name__}: {e}")
+    return st
+
+
 # ---------------------------------------------------------------- live monitor
 
 def check_one(host, touch=False):
@@ -366,44 +403,6 @@ def clipboard_loop():
         STATE["clip_stop"].wait(2)
 
 
-def ct_keywords(cfg):
-    return [k.strip().lower() for k in str(cfg.get("ct_keywords", "")).split(",") if k.strip()]
-
-
-def ct_loop():
-    """Отслеживает новые сертификаты похожих доменов в логах Certificate Transparency."""
-    while not STATE["ct_stop"].is_set():
-        cfg = load_config()
-        if cfg.get("ct") == "on":
-            kws = ct_keywords(cfg)
-            if kws:
-                try:
-                    STATE["ct_running"] = True
-                    r = ctwatch.scan(kws)
-                    STATE["ct_last"] = r
-                    if r["new"] and cfg.get("notify") == "on":
-                        top = max(r["new"], key=lambda h: h["score"])
-                        notify.send(
-                            "Reactor — новый похожий сертификат",
-                            f"Найдено кандидатов: {len(r['new'])}, главный: {top['domain']}",
-                            "; ".join(top["why"])[:80],
-                        )
-                except Exception as e:
-                    STATE["ct_last"] = {
-                        "new": [],
-                        "errors": {"scan": str(e)[:120]},
-                        "searched": [],
-                        "hits": ctwatch.load_state().get("hits", []),
-                    }
-                finally:
-                    STATE["ct_running"] = False
-        try:
-            mins = max(15, int(load_config().get("ct_minutes") or 60))
-        except ValueError:
-            mins = 60
-        STATE["ct_stop"].wait(mins * 60)
-
-
 def read_runs(limit=50):
     runs = []
     if os.path.exists(RUNS_LOG):
@@ -479,21 +478,6 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/detect-status":
             return self._send(200, {**STATE["detect"], "config": load_config()})
 
-        if route == "/api/ct-status":
-            cfg = load_config()
-            st = ctwatch.load_state()
-            return self._send(200, {
-                "on": cfg.get("ct") == "on",
-                "minutes": cfg.get("ct_minutes"),
-                "keywords": cfg.get("ct_keywords"),
-                "running": STATE["ct_running"],
-                "last_scan": st.get("last_scan"),
-                "errors": st.get("last_errors") or {},
-                "searched": st.get("last_searched") or [],
-                "hits": st.get("hits", [])[:60],
-                "notify": cfg.get("notify") == "on",
-            })
-
         if route == "/api/clipboard":
             return self._send(200, {
                 "on": load_config().get("clipboard") == "on",
@@ -519,6 +503,29 @@ class Handler(BaseHTTPRequestHandler):
                 "tabs": tabs,
                 "ready": sum(1 for t in tabs if t.get("can_autosubmit") and not t.get("submitted")),
             })
+
+        if route == "/api/explore-status":
+            return self._send(200, dict(STATE["explore"]))
+
+        if route == "/api/explore-shot":
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            host = (q.get("host") or [""])[0]
+            fname = (q.get("file") or [""])[0]
+            full = os.path.realpath(os.path.join(REPORTS, host, "pages", fname))
+            # только наши скриншоты, только из pages/, без обхода пути
+            if not full.startswith(os.path.realpath(REPORTS) + os.sep) \
+                    or not full.endswith(".png") \
+                    or not os.path.isfile(full):
+                return self._send(404, {"error": "файл не найден"})
+            data = open(full, "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         return self._send(404, {"error": "маршрут не найден"})
 
     def do_POST(self):
@@ -592,29 +599,6 @@ class Handler(BaseHTTPRequestHandler):
             STATE["clip_hits"] = None
             return self._send(200, {"cleared": True})
 
-        if route == "/api/ct-set":
-            cfg = load_config()
-            for k in ("ct", "ct_minutes", "ct_keywords", "notify"):
-                if k in payload:
-                    cfg[k] = payload[k]
-            save_config(cfg)
-            if cfg.get("ct") == "on":
-                STATE["ct_stop"].set()
-                STATE["ct_stop"] = threading.Event()
-                if not STATE.get("ct_thread") or not STATE["ct_thread"].is_alive():
-                    STATE["ct_thread"] = threading.Thread(target=ct_loop, daemon=True)
-                    STATE["ct_thread"].start()
-            return self._send(200, {"config": load_config()})
-
-        if route == "/api/ct-scan":
-            cfg = load_config()
-            r = ctwatch.scan(ct_keywords(cfg))
-            STATE["ct_last"] = r
-            return self._send(200, r)
-
-        if route == "/api/ct-dismiss":
-            return self._send(200, {"state": ctwatch.dismiss(payload.get("domain", ""))})
-
         if route == "/api/notify-test":
             ok = notify.send("Reactor", "Уведомления работают", "тест")
             return self._send(200, {"sent": ok})
@@ -685,9 +669,6 @@ class Handler(BaseHTTPRequestHandler):
                 item("Уведомления на рабочем столе", cfg.get("notify") == "on",
                      "оповещает о блокировке, снятии домена и готовности жалобы в ICANN",
                      "только macOS; включается на вкладке «Жалоба»"),
-                item("Мониторинг сертификатов (CT)", cfg.get("ct") == "on",
-                     "находит похожие домены в публичных логах сертификатов до начала рассылки",
-                     "включается на вкладке «Жалоба»"),
                 item("Мониторинг буфера обмена", cfg.get("clipboard") == "on",
                      "перехватывает фишинговые ссылки сразу после копирования",
                      "включается на вкладке «Жалоба»; хранит только ссылки"),
@@ -867,6 +848,31 @@ class Handler(BaseHTTPRequestHandler):
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
             return self._send(200, record)
 
+        if route == "/api/explore":
+            url = (payload.get("url") or "").strip()
+            if not url.lower().startswith(("http://", "https://")):
+                return self._send(400, {"error": "Ссылка должна начинаться с http:// или https://"})
+            cfg = load_config()
+            if fs.is_legit_domain(url, cfg.get("legit_domains")):
+                return self._send(400, {
+                    "error": (f"Отказ: {url} — официальный домен «Золотого Яблока». "
+                              f"Анализ официального сайта запрещён.")})
+            st = STATE["explore"]
+            if st["running"]:
+                return self._send(400, {"error": "Анализ уже выполняется. Сначала дождитесь завершения."})
+            host = (urllib.parse.urlparse(url).hostname or "").lower().lstrip("www.")
+            STATE["explore_stop"] = threading.Event()
+            t = threading.Thread(
+                target=run_explorer, args=(url, host or "target"), daemon=True)
+            t.start()
+            return self._send(200, {"started": True, "url": url, "host": host})
+
+        if route == "/api/explore-stop":
+            if STATE["explore"]["running"]:
+                STATE["explore_stop"].set()
+                return self._send(200, {"stopping": True})
+            return self._send(400, {"error": "анализ не выполняется"})
+
         return self._send(404, {"error": "маршрут не найден"})
 
 
@@ -878,11 +884,9 @@ if __name__ == "__main__":
     if load_config().get("clipboard") == "on":
         STATE["clip_thread"] = threading.Thread(target=clipboard_loop, daemon=True)
         STATE["clip_thread"].start()
-    if load_config().get("ct") == "on":
-        STATE["ct_thread"] = threading.Thread(target=ct_loop, daemon=True)
-        STATE["ct_thread"].start()
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    print(f"Reactor GUI -> http://127.0.0.1:{PORT}   (только localhost, Ctrl-C для остановки)")
+    host = os.environ.get("REACTOR_HOST", "127.0.0.1")
+    srv = ThreadingHTTPServer((host, PORT), Handler)
+    print(f"Reactor GUI -> http://{host}:{PORT}   (Ctrl-C to stop)")
     try:
         webbrowser.open(f"http://127.0.0.1:{PORT}")
     except Exception:
