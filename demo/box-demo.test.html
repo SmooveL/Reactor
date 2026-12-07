@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width"
+  /><title>Розыгрыш бьюти-бокса</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #ecabc2;
+      color: #201b26;
+      font: 18px Arial;
+    }
+    header {
+      padding: 24px 6%;
+      border-bottom: 1px solid;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    main {
+      padding: 8vh 8%;
+      display: flex;
+      align-items: center;
+      gap: 10vw;
+    }
+    section {
+      max-width: 550px;
+    }
+    h1 {
+      font: normal clamp(40px, 6vw, 90px)/0.98 Georgia;
+      margin: 0;
+    }
+    p {
+      line-height: 1.55;
+    }
+    form {
+      padding: 23px;
+      background: #fff9;
+      border-radius: 18px;
+    }
+    input,
+    button {
+      display: block;
+      border: 1px solid;
+      width: 100%;
+      padding: 16px;
+      margin-top: 10px;
+      font: inherit;
+      border-radius: 10px;
+    }
+    button {
+      background: #201b26;
+      color: white;
+    }
+    aside {
+      width: 30vw;
+      height: 30vw;
+      border-radius: 50%;
+      background: repeating-radial-gradient(
+        ellipse at 45% 40%,
+        #fff8 0%,
+        transparent 8%,
+        #fff6 13%
+      );
+      box-shadow: 0 25px 44px #60244e33;
+      transform: rotate(-18deg);
+      display: grid;
+      place-items: center;
+      font: italic 6vw Georgia;
+    }
+    @media (max-width: 700px) {
+      main {
+        display: block;
+        padding: 40px 6%;
+      }
+      aside {
+        margin: 32px auto;
+        width: 48vw;
+        height: 48vw;
+        font-size: 10vw;
+      }
+    }
+  </style>
+  <header>Учебный макет <b>Без отправки данных</b></header>
+  <main>
+    <section>
+      <h1>Розыгрыш бьюти-бокса</h1>
+      <p>
+        Участвуйте в розыгрыше от «Золотого Яблока». Укажите почту для получения
+        приза.
+      </p>
+      <form onsubmit="return false;">
+        <label>Электронная почта<input disabled /></label
+        ><button disabled>Участвовать</button>
+      </form>
+    </section>
+    <aside>демо</aside>
+  </main>
+</html>
