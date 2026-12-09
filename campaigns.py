@@ -5,14 +5,20 @@ Cloudflare, so "shared nameserver" would put every case you own in one bucket an
 tell you nothing. Signals from shared infrastructure are therefore discounted, and
 every link carries the reason it was drawn so you can throw it out.
 """
+
 import re
 
 # Infrastructure so widely used that sharing it means nothing.
-COMMON_NS = re.compile(r"cloudflare|amazonaws|azure|godaddy|namecheap|dnspod|alidns|"
-                       r"google|hostinger|namesilo|porkbun|digitalocean|vercel|netlify",
-                       re.I)
-COMMON_NET = re.compile(r"cloudflare|amazon|google|microsoft|akamai|fastly|digitalocean|"
-                        r"hetzner|ovh|linode", re.I)
+COMMON_NS = re.compile(
+    r"cloudflare|amazonaws|azure|godaddy|namecheap|dnspod|alidns|"
+    r"google|hostinger|namesilo|porkbun|digitalocean|vercel|netlify",
+    re.I,
+)
+COMMON_NET = re.compile(
+    r"cloudflare|amazon|google|microsoft|akamai|fastly|digitalocean|"
+    r"hetzner|ovh|linode",
+    re.I,
+)
 
 
 def _sig(case):
@@ -65,8 +71,14 @@ def build(cases, threshold=2):
             reasons = link_reasons(sigs[i], sigs[j])
             score = sum(w for _, _, w in reasons)
             if score >= threshold:
-                edges.append((sigs[i]["host"], sigs[j]["host"],
-                              [f"{k}: {why}" for k, why, _ in reasons], score))
+                edges.append(
+                    (
+                        sigs[i]["host"],
+                        sigs[j]["host"],
+                        [f"{k}: {why}" for k, why, _ in reasons],
+                        score,
+                    )
+                )
                 parent[find(i)] = find(j)
 
     groups = {}
@@ -78,44 +90,76 @@ def build(cases, threshold=2):
         if len(members) < 2:
             continue
         hosts = {m["host"] for m in members}
-        out.append({
-            "hosts": sorted(hosts),
-            "brands": sorted({m["brand"] for m in members if m["brand"]}),
-            "registrars": sorted({m["registrar"] for m in members if m["registrar"]}),
-            "links": [e for e in edges if e[0] in hosts and e[1] in hosts],
-            "size": len(hosts),
-        })
+        out.append(
+            {
+                "hosts": sorted(hosts),
+                "brands": sorted({m["brand"] for m in members if m["brand"]}),
+                "registrars": sorted(
+                    {m["registrar"] for m in members if m["registrar"]}
+                ),
+                "links": [e for e in edges if e[0] in hosts and e[1] in hosts],
+                "size": len(hosts),
+            }
+        )
     return sorted(out, key=lambda g: -g["size"])
 
 
 def complaint(group, cases_by_host):
     """One registrar complaint covering the whole cluster. A pattern of abuse across
     several domains is a far stronger case than any single report."""
-    lines = [f"{len(group['hosts'])} domains registered through the same channel are running "
-             f"the same phishing operation:", ""]
+    lines = [
+        f"{len(group['hosts'])} domains registered through the same channel are running "
+        f"the same phishing operation:",
+        "",
+    ]
     for h in group["hosts"]:
         c = cases_by_host.get(h, {})
         r = c.get("recon") or {}
         lines.append(f"  {c.get('url') or h}")
-        lines.append(f"    registered {(r.get('created') or 'unknown')[:10]} "
-                     f"via {r.get('registrar') or 'unknown'}; "
-                     f"nameservers {', '.join(r.get('ns') or ['unknown'])}")
+        lines.append(
+            f"    registered {(r.get('created') or 'unknown')[:10]} "
+            f"via {r.get('registrar') or 'unknown'}; "
+            f"nameservers {', '.join(r.get('ns') or ['unknown'])}"
+        )
     lines += ["", "Evidence that these are one operation:"]
     for a, b, reasons, _ in group["links"]:
         for reason in reasons:
             lines.append(f"  {a} <-> {b}: {reason}")
-    lines += ["", "This is a pattern of abuse, not an isolated report. Please suspend all of "
-                  "the above and review other registrations from the same customer."]
+    lines += [
+        "",
+        "This is a pattern of abuse, not an isolated report. Please suspend all of "
+        "the above and review other registrations from the same customer.",
+    ]
     return "\n".join(lines)
 
 
 def selftest():
-    cf = {"host": "a.top", "recon": {"domain": "a.top", "registrar": "Cheap Reg",
-          "ns": ["alex.ns.cloudflare.com"], "ips": ["104.21.1.1"], "network": "CLOUDFLARENET",
-          "created": "2026-09-03"}, "first_reported": "2026-09-05", "brand": "telegram"}
-    cf2 = {"host": "b.top", "recon": {"domain": "b.top", "registrar": "Cheap Reg",
-           "ns": ["deb.ns.cloudflare.com"], "ips": ["104.21.2.2"], "network": "CLOUDFLARENET",
-           "created": "2026-09-03"}, "first_reported": "2026-09-05", "brand": "telegram"}
+    cf = {
+        "host": "a.top",
+        "recon": {
+            "domain": "a.top",
+            "registrar": "Cheap Reg",
+            "ns": ["alex.ns.cloudflare.com"],
+            "ips": ["104.21.1.1"],
+            "network": "CLOUDFLARENET",
+            "created": "2026-09-03",
+        },
+        "first_reported": "2026-09-05",
+        "brand": "telegram",
+    }
+    cf2 = {
+        "host": "b.top",
+        "recon": {
+            "domain": "b.top",
+            "registrar": "Cheap Reg",
+            "ns": ["deb.ns.cloudflare.com"],
+            "ips": ["104.21.2.2"],
+            "network": "CLOUDFLARENET",
+            "created": "2026-09-03",
+        },
+        "first_reported": "2026-09-05",
+        "brand": "telegram",
+    }
     # Cloudflare in common proves nothing on its own...
     a, b = _sig(cf), _sig(cf2)
     kinds = {k for k, _, _ in link_reasons(a, b)}
@@ -126,14 +170,41 @@ def selftest():
     assert len(build([cf, cf2])) == 1
 
     # an obscure shared nameserver is strong on its own
-    x = {"host": "x.top", "recon": {"ns": ["ns1.bulletproof-xyz.ru"], "registrar": "R1",
-         "ips": [], "network": "SOMEISP", "created": "2026-01-01"}, "first_reported": "2026-09-05"}
-    y = {"host": "y.top", "recon": {"ns": ["ns1.bulletproof-xyz.ru"], "registrar": "R2",
-         "ips": [], "network": "SOMEISP", "created": "2026-05-05"}, "first_reported": "2026-09-06"}
+    x = {
+        "host": "x.top",
+        "recon": {
+            "ns": ["ns1.bulletproof-xyz.ru"],
+            "registrar": "R1",
+            "ips": [],
+            "network": "SOMEISP",
+            "created": "2026-01-01",
+        },
+        "first_reported": "2026-09-05",
+    }
+    y = {
+        "host": "y.top",
+        "recon": {
+            "ns": ["ns1.bulletproof-xyz.ru"],
+            "registrar": "R2",
+            "ips": [],
+            "network": "SOMEISP",
+            "created": "2026-05-05",
+        },
+        "first_reported": "2026-09-06",
+    }
     assert len(build([x, y])) == 1
     # unrelated cases must not be grouped
-    z = {"host": "z.top", "recon": {"ns": ["ns.other.net"], "registrar": "R3", "ips": [],
-         "network": "N", "created": "2020-01-01"}, "first_reported": "2026-09-07"}
+    z = {
+        "host": "z.top",
+        "recon": {
+            "ns": ["ns.other.net"],
+            "registrar": "R3",
+            "ips": [],
+            "network": "N",
+            "created": "2020-01-01",
+        },
+        "first_reported": "2026-09-07",
+    }
     assert build([x, z]) == []
     g = build([x, y])[0]
     assert "bulletproof-xyz.ru" in complaint(g, {"x.top": x, "y.top": y})

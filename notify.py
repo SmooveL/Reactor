@@ -1,8 +1,9 @@
-"""Уведомления на рабочем столе для фонового мониторинга.
+"""Desktop notifications, so the monitor is useful while you are not looking at it.
 
-Работает только на macOS (osascript). На остальных ОС тихо ничего не делает —
-отсутствие уведомлений никогда не должно ломать работу инструмента.
+macOS only (osascript). Silently does nothing anywhere else - a missing notifier
+must never break a report run.
 """
+
 import json
 import os
 import platform
@@ -12,31 +13,31 @@ import subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = os.path.join(HERE, "reports", ".notified.json")
 
-# Только эти переходы статусов достойны отдельного уведомления.
+# Only these transitions are worth interrupting someone for.
 WORTH_TELLING = {
-    ("live", "blocked"): "теперь заблокирован — браузеры показывают предупреждение",
-    ("live-flagged", "blocked"): "теперь заблокирован — браузеры показывают предупреждение",
-    ("unknown", "blocked"): "теперь заблокирован — браузеры показывают предупреждение",
-    ("live", "live-flagged"): "попал в блок-листы",
-    ("unknown", "live-flagged"): "попал в блок-листы",
-    ("live", "suspended"): "ПРИОСТАНОВЛЕН регистратором (suspended)",
-    ("live-flagged", "suspended"): "ПРИОСТАНОВЛЕН регистратором (suspended)",
-    ("blocked", "suspended"): "ПРИОСТАНОВЛЕН регистратором (suspended)",
-    ("offline", "suspended"): "ПРИОСТАНОВЛЕН регистратором (suspended)",
-    ("unknown", "suspended"): "ПРИОСТАНОВЛЕН регистратором (suspended)",
-    ("live", "offline"): "перестал резолвиться — домен ещё зарегистрирован и может вернуться",
-    ("live-flagged", "offline"): "перестал резолвиться — домен ещё зарегистрирован и может вернуться",
-    ("blocked", "offline"): "перестал резолвиться — домен ещё зарегистрирован и может вернуться",
-    ("unknown", "offline"): "перестал резолвиться — домен ещё зарегистрирован и может вернуться",
-    ("offline", "live"): "снова резолвится — сайт перенесли на новый хост",
-    ("offline", "blocked"): "снова доступен и снова заблокирован",
-    ("blocked", "live"): "снова активен — предупреждение о блокировке снято",
-    ("suspended", "live"): "снова работает — приостановка домена снята",
+    ("live", "blocked"): "заблокирован, есть предупреждение",
+    ("live-flagged", "blocked"): "заблокирован, есть предупреждение",
+    ("unknown", "blocked"): "заблокирован, есть предупреждение",
+    ("live", "live-flagged"): "попал в список блокировки",
+    ("unknown", "live-flagged"): "попал в список блокировки",
+    ("live", "suspended"): "приостановлен регистратором",
+    ("live-flagged", "suspended"): "приостановлен регистратором",
+    ("blocked", "suspended"): "приостановлен регистратором",
+    ("offline", "suspended"): "приостановлен регистратором",
+    ("unknown", "suspended"): "приостановлен регистратором",
+    ("live", "offline"): "не найден в DNS, ещё зарегистрирован",
+    ("live-flagged", "offline"): "не найден в DNS, ещё зарегистрирован",
+    ("blocked", "offline"): "не найден в DNS, ещё зарегистрирован",
+    ("unknown", "offline"): "не найден в DNS, ещё зарегистрирован",
+    ("offline", "live"): "снова найден в DNS",
+    ("offline", "blocked"): "снова заблокирован",
+    ("blocked", "live"): "снова доступен",
+    ("suspended", "live"): "снята приостановка",
 }
 
 
 def _clean(s):
-    # osascript принимает строку AppleScript; кавычки и слэши не должны её ломать
+    # osascript takes an AppleScript string; quotes and backslashes must not escape it
     return re.sub(r'[\\"]', "", str(s))[:230]
 
 
@@ -47,8 +48,9 @@ def send(title, message, subtitle=""):
     if subtitle:
         script += f' subtitle "{_clean(subtitle)}"'
     try:
-        subprocess.run(["osascript", "-e", script], timeout=8,
-                       capture_output=True, check=False)
+        subprocess.run(
+            ["osascript", "-e", script], timeout=8, capture_output=True, check=False
+        )
         return True
     except Exception:
         return False
@@ -56,20 +58,18 @@ def send(title, message, subtitle=""):
 
 def _load():
     try:
-        with open(SEEN, "r", encoding="utf-8") as f:
-            return json.load(f)
+        return json.load(open(SEEN))
     except Exception:
         return {}
 
 
 def _save(d):
     os.makedirs(os.path.dirname(SEEN), exist_ok=True)
-    with open(SEEN, "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=1, ensure_ascii=False)
+    json.dump(d, open(SEEN, "w"), indent=1)
 
 
 def transition(host, old, new):
-    """Текст уведомления при смене статуса или None, если уведомлять не о чем."""
+    """Message for a state change, or None if it is not worth a popup."""
     if old == new:
         return None
     return WORTH_TELLING.get((old or "unknown", new))
@@ -79,12 +79,12 @@ def on_state(host, url, old, new, enabled=True):
     msg = transition(host, old, new)
     if not msg or not enabled:
         return None
-    send("Reactor", f"{host}: {msg}", url or "")
+    send("reactor", f"{host} {msg}", url or "")
     return msg
 
 
 def once(key, title, message, subtitle="", enabled=True):
-    """Показывает уведомление не более одного раза для данного ключа."""
+    """Fire a notification at most once ever for this key."""
     seen = _load()
     if key in seen or not enabled:
         return False
@@ -94,15 +94,20 @@ def once(key, title, message, subtitle="", enabled=True):
 
 
 def selftest():
-    assert transition("a", "live", "blocked").startswith("теперь заблокирован")
-    assert transition("a", "blocked", "blocked") is None, "нет уведомления, если статус не изменился"
-    assert transition("a", "blocked", "live-flagged") is None, "откат статуса не требует уведомления"
-    assert "ПРИОСТАНОВЛЕН" in transition("a", "live", "suspended")
-    assert transition("a", "blocked", "offline").startswith("перестал резолвиться")
-    assert "ещё зарегистрирован" in transition("a", "live", "offline"), \
-        "пропажа DNS не должна объявляться полным снятием домена"
-    assert transition("a", "offline", "live").startswith("снова резолвится")
-    assert transition("a", "blocked", "live").startswith("снова активен")
+    assert transition("a", "live", "blocked").startswith("заблокирован")
+    assert transition("a", "blocked", "blocked") is None, (
+        "no popup when nothing changed"
+    )
+    assert transition("a", "blocked", "live-flagged") is None, (
+        "going backwards is not news"
+    )
+    assert "приостановлен" in transition("a", "live", "suspended")
+    assert transition("a", "blocked", "offline").startswith("не найден")
+    assert "ещё зарегистрирован" in transition("a", "live", "offline"), (
+        "going quiet must never be announced as a takedown"
+    )
+    assert transition("a", "offline", "live").startswith("снова найден")
+    assert transition("a", "blocked", "live").startswith("снова доступен")
     assert '"' not in _clean('he said "hi" \\ there')
     assert len(_clean("x" * 500)) <= 230
     print("notify selftest OK")

@@ -1,29 +1,16 @@
 #!/usr/bin/env python3
-"""reactor - инструмент подачи жалоб на фишинговые ресурсы («Золотое Яблоко»).
+"""Локальная подготовка жалоб. Параметр --send разрешает отправку."""
 
-Принимает фишинговую ссылку, собирает данные о домене (RDAP/DNS), отправляет
-ссылку в API блок-листов, готовит .eml-жалобы для регистратора/хостера и
-формирует список веб-форм вендоров с предзаполнением.
-
-Stdlib only. No pip install.
-
-Usage:
-    python3 reactor.py https://www.example.top/          # dry run, recon only
-    python3 reactor.py https://www.example.top/ --send   # actually report
-    python3 reactor.py --selftest
-"""
 import argparse
 import json
 import os
 import re
-import smtplib
 import socket
 import ssl
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
 
 import channels
 from email.message import EmailMessage
@@ -31,94 +18,21 @@ from email.message import EmailMessage
 UA = "Mozilla/5.0 (compatible; abuse-reporter/1.0)"
 TIMEOUT = 25
 
-TARGET_BRAND = "goldapple"
-TARGET_BRAND_LABEL = "Золотое Яблоко (goldapple.ru)"
+import policy
+from email.utils import formataddr, formatdate
+from pathlib import Path
 
-DEFAULT_LEGIT_DOMAINS = (
-    "goldapple.ru",
-    "goldapple.kz",
-    "goldapple.by",
-    "goldapple.sa",
-    "goldapple.qa",
-    "goldapple.ae",
-)
-
-BRAND_MARKERS = (
-    "goldapple",
-    "gold-apple",
-    "gold_apple",
-    "gold apple",
-    "золотое яблоко",
-    "золотого яблока",
-    "золотому яблоку",
-    "золотым яблоком",
-    "золотом яблоке",
-    "goldaple",
-    "g0ldapple",
-)
-
-# Чужие бренды удалены; копия службе безопасности бренда не отправляется.
-BRAND_ABUSE = {}
+BRAND_ABUSE = {policy.BRAND: None}
 
 # Always-on email clearinghouses.
 CLEARINGHOUSES = [
     ("APWG", "reportphishing@apwg.org"),
-    ("Netcraft (email fallback)", "scam@netcraft.com"),
+    ("Netcraft", "scam@netcraft.com"),
 ]
-
-_CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
-
-
-class OfficialDomainError(ValueError):
-    """Исключение при попытке пожаловаться на официальный домен «Золотого Яблока»."""
-
-
-def load_legit_domains(config_path=None):
-    """Читает список официальных доменов из config.json, с откатом на DEFAULT_LEGIT_DOMAINS."""
-    path = config_path or _CONFIG_PATH
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-        doms = cfg.get("legit_domains")
-        if isinstance(doms, list) and doms:
-            cleaned = [str(d).strip().lower().rstrip(".") for d in doms if str(d).strip()]
-            if cleaned:
-                return tuple(cleaned)
-    except Exception:
-        pass
-    return DEFAULT_LEGIT_DOMAINS
-
-
-def is_legit_domain(url, legit_domains=None):
-    """Точная проверка официального домена или его поддомена.
-
-    goldapple.ru и shop.goldapple.ru -> True (запрещено жаловаться).
-    goldapple.ru.fake-site.top -> False (разрешено).
-    """
-    domains = legit_domains if legit_domains is not None else load_legit_domains()
-    raw = (url or "").strip()
-    if not raw:
-        return False
-    parsed = urllib.parse.urlparse(raw if "://" in raw else f"https://{raw}")
-    host = (parsed.hostname or "").lower().rstrip(".")
-    if not host:
-        return False
-    for domain in domains:
-        d = (domain or "").strip().lower().rstrip(".")
-        if not d:
-            continue
-        if host == d or host.endswith("." + d):
-            return True
-    return False
-
-
-def looks_like_goldapple(text="", url=""):
-    """Проверяет, есть ли в ссылке или тексте упоминание «Золотого Яблока»."""
-    hay = f"{text or ''} {url or ''}".lower()
-    return any(marker in hay for marker in BRAND_MARKERS)
 
 
 # ---------------------------------------------------------------- http helpers
+
 
 def http(url, data=None, headers=None, method=None, timeout=None):
     """Returns (status, body_text). Never raises on HTTP error status."""
@@ -131,8 +45,9 @@ def http(url, data=None, headers=None, method=None, timeout=None):
         hdrs.setdefault("Content-Type", "application/json")
     req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout or TIMEOUT,
-                                    context=ssl.create_default_context()) as r:
+        with urllib.request.urlopen(
+            req, timeout=timeout or TIMEOUT, context=ssl.create_default_context()
+        ) as r:
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
@@ -156,18 +71,65 @@ def jget(url, headers=None, timeout=None):
 # site: treating these as ordinary domains would have us reporting Cloudflare or
 # Google to their own registrar instead of reporting the scammer.
 PLATFORM_SUFFIXES = {
-    "pages.dev", "workers.dev", "r2.dev", "vercel.app", "netlify.app", "netlify.com",
-    "github.io", "gitlab.io", "web.app", "firebaseapp.com", "hosted.app", "run.app",
-    "appspot.com", "herokuapp.com", "onrender.com", "fly.dev", "surge.sh", "glitch.me",
-    "repl.co", "replit.app", "000webhostapp.com", "wixsite.com", "weeblysite.com",
-    "blogspot.com", "square.site", "myshopify.com", "webflow.io", "framer.app",
-    "bubbleapps.io", "notion.site", "canva.site", "durable.co", "trycloudflare.com",
-    "ngrok.io", "ngrok-free.app", "serveo.net", "loca.lt", "codeanyapp.com",
+    "pages.dev",
+    "workers.dev",
+    "r2.dev",
+    "vercel.app",
+    "netlify.app",
+    "netlify.com",
+    "github.io",
+    "gitlab.io",
+    "web.app",
+    "firebaseapp.com",
+    "hosted.app",
+    "run.app",
+    "appspot.com",
+    "herokuapp.com",
+    "onrender.com",
+    "fly.dev",
+    "surge.sh",
+    "glitch.me",
+    "repl.co",
+    "replit.app",
+    "000webhostapp.com",
+    "wixsite.com",
+    "weeblysite.com",
+    "blogspot.com",
+    "square.site",
+    "myshopify.com",
+    "webflow.io",
+    "framer.app",
+    "bubbleapps.io",
+    "notion.site",
+    "canva.site",
+    "durable.co",
+    "trycloudflare.com",
+    "ngrok.io",
+    "ngrok-free.app",
+    "serveo.net",
+    "loca.lt",
+    "codeanyapp.com",
 }
 
-TWO_LABEL_SUFFIXES = {"co.uk", "org.uk", "ac.uk", "gov.uk", "co.jp", "com.cn",
-                      "com.br", "com.au", "co.nz", "co.za", "com.tw", "com.hk",
-                      "com.sg", "co.kr", "com.mx", "co.in", "com.tr"}
+TWO_LABEL_SUFFIXES = {
+    "co.uk",
+    "org.uk",
+    "ac.uk",
+    "gov.uk",
+    "co.jp",
+    "com.cn",
+    "com.br",
+    "com.au",
+    "co.nz",
+    "co.za",
+    "com.tw",
+    "com.hk",
+    "com.sg",
+    "co.kr",
+    "com.mx",
+    "co.in",
+    "com.tr",
+}
 
 
 def platform_suffix(host):
@@ -206,7 +168,11 @@ def rdap_emails(obj):
             vc = node.get("vcardArray")
             if vc and len(vc) > 1:
                 for entry in vc[1]:
-                    if isinstance(entry, list) and len(entry) >= 4 and entry[0] == "email":
+                    if (
+                        isinstance(entry, list)
+                        and len(entry) >= 4
+                        and entry[0] == "email"
+                    ):
                         found.append((abuse, str(entry[3])))
             for v in node.values():
                 walk(v, abuse)
@@ -215,6 +181,8 @@ def rdap_emails(obj):
                 walk(v, in_abuse)
 
     walk(obj, False)
+    # ponytail: if RDAP labelled anything abuse-role, trust only those - the rest
+    # is noc@/rir@/registrant noise that gets your mail ignored.
     abuse_first = [e for a, e in found if a] or [e for _, e in found]
     seen, out = set(), []
     for e in abuse_first:
@@ -225,6 +193,7 @@ def rdap_emails(obj):
 
 
 def recon(url):
+    url = policy.deliverable(url)
     p = urllib.parse.urlparse(url)
     host = p.hostname or ""
     dom = registrable_domain(host)
@@ -240,10 +209,7 @@ def recon(url):
         "ip_abuse": [],
         "network": None,
         "cloudflare": False,
-        "brand": TARGET_BRAND,
-        "brand_label": TARGET_BRAND_LABEL,
-        "is_legit": is_legit_domain(url),
-        "brand_match": looks_like_goldapple("", url),
+        "brand": None,
     }
 
     try:
@@ -272,7 +238,9 @@ def recon(url):
         st, body = http(f"https://dns.google/resolve?name={dom}&type=NS")
         if st == 200:
             try:
-                info["ns"] = [a["data"].strip(".") for a in json.loads(body).get("Answer", [])]
+                info["ns"] = [
+                    a["data"].strip(".") for a in json.loads(body).get("Answer", [])
+                ]
             except Exception:
                 pass
 
@@ -282,43 +250,60 @@ def recon(url):
         ipd = jget(f"https://rdap.org/ip/{ip}")
         if ipd:
             info["network"] = ipd.get("name") or info["network"]
-            info["ip_abuse"] += [e for e in rdap_emails(ipd) if e not in info["ip_abuse"]]
+            info["ip_abuse"] += [
+                e for e in rdap_emails(ipd) if e not in info["ip_abuse"]
+            ]
     return info
 
 
 def guess_brand(info):
-    """Единственный бренд проекта — «Золотое Яблоко». Копия на бренд не отправляется."""
-    return TARGET_BRAND, ""
+    return policy.BRAND, None
 
 
 # ------------------------------------------------------------------ API submits
 
+
 def submit_netcraft(url, reporter):
-    if is_legit_domain(url):
-        return "BLOCKED", "Официальный домен «Золотого Яблока» — отправка жалобы запрещена"
+    url = policy.deliverable(url)
     if not reporter:
-        return "SKIP", "set REPORTER_EMAIL"
+        return "SKIP", "Укажите почту отправителя"
     payload = {
         "email": reporter,
         "urls": [{"url": url, "country": "RU"}],
-        "reason": f"Phishing site impersonating {TARGET_BRAND_LABEL}.",
+        "reason": "Suspected impersonation of " + policy.BRAND,
     }
-    for attempt in (1, 2):   # their API 400s intermittently on a first, valid POST
-        st, body = http("https://report.netcraft.com/api/v3/report/urls", data=payload)
-        if st in (200, 201):
-            return "OK", body[:300]
-        if attempt == 1:
-            import time as _t
-            _t.sleep(2)
+    # A failed connection can hide a successful POST. Never repeat it blindly.
+    st, body = http("https://report.netcraft.com/api/v3/report/urls", data=payload)
+    if st in (200, 201):
+        try:
+            data = json.loads(body)
+        except ValueError:
+            data = None
+        if (
+            isinstance(data, dict)
+            and not data.get("error")
+            and not data.get("errors")
+            and data.get("success") is not False
+            and (
+                data.get("uuid")
+                or data.get("id")
+                or data.get("reportId")
+                or data.get("success") is True
+                or data.get("status") in ("accepted", "success", "received", "ok")
+            )
+        ):
+            return "OK", "Запрос принят"
+        return "UNKNOWN", "Сервис не вернул явного подтверждения."
+    if not st:
+        return "UNKNOWN", "Нет подтверждения от Netcraft"
     return f"HTTP {st}", body[:300]
 
 
 def submit_urlscan(url):
-    if is_legit_domain(url):
-        return "BLOCKED", "Официальный домен «Золотого Яблока» — отправка жалобы запрещена"
+    url = policy.deliverable(url)
     key = os.getenv("URLSCAN_API_KEY")
     if not key:
-        return "SKIP", "set URLSCAN_API_KEY (free at urlscan.io/user/signup)"
+        return "SKIP", "Укажите ключ urlscan.io"
     st, body = http(
         "https://urlscan.io/api/v1/scan/",
         data={"url": url, "visibility": "public", "tags": ["phishing"]},
@@ -328,11 +313,10 @@ def submit_urlscan(url):
 
 
 def submit_virustotal(url):
-    if is_legit_domain(url):
-        return "BLOCKED", "Официальный домен «Золотого Яблока» — отправка жалобы запрещена"
+    url = policy.deliverable(url)
     key = os.getenv("VT_API_KEY")
     if not key:
-        return "SKIP", "set VT_API_KEY (free at virustotal.com)"
+        return "SKIP", "Укажите ключ VirusTotal"
     data = urllib.parse.urlencode({"url": url}).encode()
     req = urllib.request.Request(
         "https://www.virustotal.com/api/v3/urls",
@@ -353,7 +337,7 @@ def submit_virustotal(url):
 
 
 API_TARGETS = [
-    ("Netcraft", submit_netcraft, True),      # True = needs reporter email arg
+    ("Netcraft", submit_netcraft, True),  # True = needs reporter email arg
     ("urlscan.io", submit_urlscan, False),
     ("VirusTotal", submit_virustotal, False),
 ]
@@ -361,41 +345,40 @@ API_TARGETS = [
 
 # ------------------------------------------------------------------- email side
 
-def complaint_body(info, recipient_label, detail=""):
-    """Письмо зарубежному регистратору/хостеру остаётся на английском языке."""
-    extra = (detail or info.get("detail") or "").strip()
-    description_block = (
-        extra
-        if extra
-        else (
-            f"The site is designed to deceive users and harvest credentials or "
-            f"payment data from victims who believe they are using {TARGET_BRAND_LABEL}."
-        )
-    )
-    return f"""To whom it may concern ({recipient_label}),
 
-I am reporting an active phishing website impersonating {TARGET_BRAND_LABEL} for immediate takedown.
+def complaint_body(info, recipient_label, russian=False, signature=""):
+    url = policy.target(info["url"])
+    dom = info["domain"]
+    ips = ", ".join(info.get("ips", [])) or "—"
+    if russian:
+        text = info.get("ru") or "Требует проверки. Описание пока отсутствует."
+        return f"""Здравствуйте!
 
-  Phishing URL : {info['url']}
-  Domain       : {info['domain']}
-  Resolved IPs : {', '.join(info['ips']) or 'n/a'}
-  Nameservers  : {', '.join(info['ns']) or 'n/a'}
-  Registrar    : {info['registrar'] or 'n/a'}
-  Registered   : {info['created'] or 'n/a'}
-  Network      : {info['network'] or 'n/a'}
-  Reported at  : {datetime.now(timezone.utc).isoformat()}
+Прошу проверить возможную имитацию бренда {policy.BRAND}.
+Адрес: {url}
+Домен: {dom}
+IP: {ips}
 
-{description_block}
+{text}
 
-This violates your acceptable use policy and, for the registrar, the ICANN RAA 2013
-Section 3.18 obligation to investigate and respond to reports of abuse.
+Просьба принять меры при подтверждении нарушения и сообщить о результате.
 
-Please suspend the domain / disable the hosting account and confirm the action
-taken. I am available for any further evidence you require.
+{signature}""".strip()
+    text = info.get("en") or "Review required. No page description available."
+    return f"""Dear Abuse Team,
 
-Regards,
-{os.getenv('REPORTER_NAME', 'Gold Apple Digital Risk Protection')}
-"""
+Please investigate possible impersonation of {policy.BRAND}.
+URL: {url}
+Domain: {dom}
+IP: {ips}
+Registrar: {info.get("registrar") or "—"}
+Network: {info.get("network") or "—"}
+
+{text}
+
+Please take appropriate action if confirmed and let us know the outcome.
+
+{signature}""".strip()
 
 
 def base_mailbox(addr):
@@ -407,8 +390,17 @@ def base_mailbox(addr):
 
 def compose_links(to, subject, body, reporter="", gmail_index=None):
     """Hand-off links so you can send from your own mail client instead of letting
-    this tool touch SMTP."""
-    q = urllib.parse.urlencode({"subject": subject, "body": body}, quote_via=urllib.parse.quote)
+    this tool touch SMTP. mailto: is fully local - nothing leaves the machine until
+    you press Send in your own app.
+
+    The Gmail link picks the sending account by ADDRESS (`authuser=`), not by the
+    /u/N/ slot. A slot is a position in one browser's session list: if that position
+    is empty Gmail silently drops you back to /u/0/ and sends from the wrong account.
+    An address cannot be wrong. gmail_index stays available as an override for anyone
+    who wants to pin the path, but it is not needed and defaults to off."""
+    q = urllib.parse.urlencode(
+        {"subject": subject, "body": body}, quote_via=urllib.parse.quote
+    )
     gp = {"view": "cm", "fs": "1", "to": to, "su": subject, "body": body}
     who = base_mailbox(reporter)
     if who:
@@ -421,238 +413,221 @@ def compose_links(to, subject, body, reporter="", gmail_index=None):
     }
 
 
-def build_emls(info, outdir, legit_domains=None):
-    """Write one .eml per recipient. Returns list of (path, to_addr, label, subject, body)."""
-    if is_legit_domain(info.get("url") or info.get("host") or "", legit_domains):
-        raise OfficialDomainError(
-            f"Отказ: {info.get('url') or info.get('host')} — официальный домен «Золотого Яблока»."
-        )
-
+def build_emls(info, outdir, cfg=None, attachments=(), *, omit_netcraft=False):
+    url = policy.target(info["url"])
+    cfg = cfg or {}
+    reporter = (
+        cfg.get("smtp_from")
+        or cfg.get("reporter_email")
+        or os.getenv("REPORTER_EMAIL", "")
+    )
+    name = cfg.get("smtp_name") or cfg.get("reporter_name", "")
+    signature = cfg.get("signature") or name
+    country = cfg.get("country", os.getenv("REPORTER_COUNTRY", "RU"))
+    local = channels.emails(country, url)
+    targets = [(a, "Регистратор") for a in info.get("registrar_abuse", [])]
+    targets.extend((a, "Хостинг") for a in info.get("ip_abuse", []))
+    targets.extend((address, label) for label, address in CLEARINGHOUSES)
+    targets.extend(local)
+    if policy.demo(url):
+        targets = [
+            ("registrar@example.test", "Регистратор"),
+            ("review@example.test", "RU-CERT · учебный пример"),
+        ]
     os.makedirs(outdir, exist_ok=True)
-    reporter = os.getenv("REPORTER_EMAIL", "")
-    targets = []
-    for e in info["registrar_abuse"]:
-        targets.append((e, f"registrar {info['registrar'] or ''}".strip()))
-    for e in info["ip_abuse"]:
-        targets.append((e, f"network {info['network'] or ''}".strip()))
-    # Копия службе безопасности бренда отключена по ТЗ.
-    targets += [(m, lbl) for lbl, m in CLEARINGHOUSES]
-    targets += channels.emails(os.getenv("REPORTER_COUNTRY", ""))
-
     seen, out = set(), []
     for addr, label in targets:
-        if addr.lower() in seen:
+        addr = addr.strip().lower()
+        if omit_netcraft and addr == "scam@netcraft.com":
             continue
-        seen.add(addr.lower())
+        if (
+            addr in seen
+            or not re.fullmatch(r"[a-z0-9._+%-]+@[a-z0-9.-]+", addr)
+            or policy.official(addr.split("@")[1])
+        ):
+            continue
+        seen.add(addr)
+        ru = (
+            addr.endswith((".ru", ".su", ".xn--p1ai"))
+            or addr == "review@example.test"
+            or (country == "RU" and (addr, label) in local)
+        )
         m = EmailMessage()
-        m["Subject"] = f"Phishing site takedown request ({TARGET_BRAND_LABEL}): {info['domain']}"
+        m["Subject"] = (
+            "Проверка возможного фишинга — " if ru else "Suspected phishing — "
+        ) + info["domain"]
         m["To"] = addr
+        m["Date"] = formatdate(localtime=True)
         if reporter:
-            m["From"] = reporter
-        m.set_content(complaint_body(info, label))
-        path = os.path.join(outdir, re.sub(r"[^a-z0-9]+", "_", addr.lower()) + ".eml")
-        with open(path, "wb") as f:
-            f.write(bytes(m))
-        out.append((path, addr, label, m["Subject"], m.get_content()))
+            m["From"] = formataddr((name, reporter))
+            m["Reply-To"] = reporter
+        body = complaint_body(info, label, ru, signature)
+        m.set_content(body)
+        for shot in attachments:
+            m.add_attachment(
+                Path(shot).read_bytes(),
+                maintype="image",
+                subtype="jpeg",
+                filename=Path(shot).name,
+            )
+        from hashlib import sha256
+
+        path = Path(outdir) / (
+            sha256(url.encode()).hexdigest()[:12] + "-" + addr + ".eml"
+        )
+        path.write_bytes(bytes(m))
+        out.append((str(path), addr, label, str(m["Subject"]), body))
     return out
 
 
-def smtp_send(emls):
-    host = os.getenv("SMTP_HOST")
-    if not host:
-        return None
-    port = int(os.getenv("SMTP_PORT", "587"))
-    user, pw = os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
-    results = []
-    with smtplib.SMTP(host, port, timeout=30) as s:
-        s.starttls(context=ssl.create_default_context())
-        if user:
-            s.login(user, pw)
-        for path, addr, *_ in emls:
-            try:
-                with open(path, "rb") as f:
-                    s.sendmail(os.getenv("REPORTER_EMAIL", user), [addr], f.read())
-                results.append((addr, "SENT"))
-            except Exception as e:
-                results.append((addr, f"FAIL {e}"))
-    return results
-
-
-# --------------------------------------------------------------- manual forms
-
 def manual_forms(info):
+    policy.target(info["url"])
     u = urllib.parse.quote(info["url"], safe="")
-    forms = list(channels.forms(os.getenv("REPORTER_COUNTRY", "")))
+    forms = list(channels.forms(os.getenv("REPORTER_COUNTRY", "RU"), info["url"]))
     forms += [
-        ("Google Safe Browsing", f"https://safebrowsing.google.com/safebrowsing/report_phish/?url={u}"),
-        ("Microsoft SmartScreen", f"https://www.microsoft.com/en-us/wdsi/support/report-unsafe-site-guest?url={u}"),
-        ("PhishTank (submit)", "https://phishtank.org/add_web_phish.php"),
-        ("Spamhaus DBL removal/report", "https://www.spamhaus.org/report-spam/"),
-        ("APWG eCrime portal", "https://apwg.org/reportphishing/"),
+        (
+            "Google Safe Browsing",
+            f"https://safebrowsing.google.com/safebrowsing/report_phish/?url={u}",
+        ),
+        (
+            "Microsoft SmartScreen",
+            f"https://www.microsoft.com/en-us/wdsi/support/report-unsafe-site-guest?url={u}",
+        ),
+        ("PhishTank", "https://phishtank.org/add_web_phish.php"),
+        ("Spamhaus DBL", "https://www.spamhaus.org/report-spam/"),
+        ("APWG eCrime", "https://apwg.org/reportphishing/"),
     ]
     if info["cloudflare"]:
-        forms.insert(0, ("Cloudflare abuse (phishing) — обязательно, сайт за Cloudflare",
-                         "https://abuse.cloudflare.com/phishing"))
-    forms.append(("Жалоба в ICANN — только если регистратор игнорирует обращение более 24 ч.",
-                  "https://forms.icann.org/en/resources/compliance/complaints/registrars/abuse-report-form"))
+        forms.insert(
+            0,
+            (
+                "Cloudflare — сайт использует их сеть",
+                "https://abuse.cloudflare.com/phishing",
+            ),
+        )
+    forms.append(
+        (
+            "ICANN — если регистратор не ответил в течение суток",
+            "https://forms.icann.org/en/resources/compliance/complaints/registrars/abuse-report-form",
+        )
+    )
     return forms
 
 
 # --------------------------------------------------------------------- output
 
+
 def run(url, send, outdir, brand=None):
-    if is_legit_domain(url):
-        print(f"\n[ЗАБЛОКИРОВАНО] {url} — официальный домен «Золотого Яблока». Подача жалобы отменена.")
-        return {"url": url, "blocked": True, "is_legit": True, "brand": TARGET_BRAND}
+    import server
 
-    if not looks_like_goldapple("", url):
-        print(f"\n[ПРЕДУПРЕЖДЕНИЕ] Ссылка {url} не содержит признаков «Золотого Яблока». Проверьте перед отправкой.")
+    url = policy.target(url)
+    if send:
+        policy.deliverable(url)
+    result = server.report(
+        dict(url=url, submit=send, do_browser=False, do_emails=True, do_apis=True),
+        outdir=outdir,
+    )
+    if result.get("duplicates"):
+        raise ValueError("Есть повторные письма. Проверьте их через интерфейс.")
+    for row in result["emails"]:
+        print(row["to"], row["status"], row["file"])
+    for row in result["apis"]:
+        print(row["name"], row["status"])
+    return result["recon"]
 
-    print(f"\n=== РАЗВЕДКА  {url} ===")
-    info = recon(url)
-    info["brand"] = TARGET_BRAND
-    for k in ("domain", "ips", "registrar", "created", "ns", "network"):
-        print(f"  {k:<10}: {info[k]}")
-    print(f"  {'abuse':<10}: registrar={info['registrar_abuse']} network={info['ip_abuse']}")
-    if info["created"] and info["created"][:4] >= "2024":
-        print("  ПРИМЕЧАНИЕ: свежезарегистрированный домен — сильный признак фишинга")
-
-    print("\n=== ОТПРАВКА В API ===")
-    reporter = os.getenv("REPORTER_EMAIL")
-    for name, fn, needs_email in API_TARGETS:
-        if not send:
-            print(f"  [тестовый запуск] {name}")
-            continue
-        status, detail = fn(url, reporter) if needs_email else fn(url)
-        print(f"  {name:<14} {status:<10} {detail[:120]}")
-
-    print("\n=== ПИСЬМА ЖАЛОБ ===")
-    emls = build_emls(info, outdir)
-    for path, addr, label, *_ in emls:
-        print(f"  {addr:<38} ({label})  -> {path}")
-    if send and os.getenv("SMTP_HOST"):
-        print("  отправка через SMTP...")
-        for addr, res in smtp_send(emls) or []:
-            print(f"    {addr:<38} {res}")
-    elif send:
-        print("  SMTP_HOST не задан — сформированы .eml файлы, откройте их в почтовом клиенте")
-
-    print("\n=== ФОРМЫ ВЕНДОРОВ (CAPTCHA / ручная отправка) ===")
-    for name, link in manual_forms(info):
-        print(f"  {name}\n    {link}")
-    print()
-    return info
-
-
-# -------------------------------------------------------------------- selftest
 
 def selftest():
-    import tempfile
-
     assert registrable_domain("www.tegexyy.top") == "tegexyy.top"
     assert registrable_domain("a.b.c.co.uk") == "c.co.uk"
     assert registrable_domain("example.com") == "example.com"
-    # домен хостинг-платформы не должен становиться целью жалобы
+    # a hosting platform's own domain must never become the report target
     assert registrable_domain("evil-login.pages.dev") == "evil-login.pages.dev"
     assert registrable_domain("x.y.scam.workers.dev") == "scam.workers.dev"
     assert registrable_domain("phish.github.io") == "phish.github.io"
     assert platform_suffix("scam.workers.dev") == "workers.dev"
     assert platform_suffix("tegexyy.top") is None
-
-    fake = {"entities": [
-        {"roles": ["registrar"], "entities": [
-            {"roles": ["abuse"], "vcardArray": ["vcard", [["email", {}, "text", "abuse@reg.test"]]]}]},
-        {"roles": ["registrant"], "vcardArray": ["vcard", [["email", {}, "text", "someone@else.test"]]]},
-    ]}
+    fake = {
+        "entities": [
+            {
+                "roles": ["registrar"],
+                "entities": [
+                    {
+                        "roles": ["abuse"],
+                        "vcardArray": [
+                            "vcard",
+                            [["email", {}, "text", "abuse@reg.test"]],
+                        ],
+                    }
+                ],
+            },
+            {
+                "roles": ["registrant"],
+                "vcardArray": ["vcard", [["email", {}, "text", "someone@else.test"]]],
+            },
+        ]
+    }
     assert rdap_emails(fake)[0] == "abuse@reg.test", rdap_emails(fake)
-    noisy = {"entities": [{"roles": ["technical"], "vcardArray": ["vcard", [["email", {}, "text", "noc@net.test"]]]},
-                          {"roles": ["abuse"], "vcardArray": ["vcard", [["email", {}, "text", "abuse@net.test"]]]}]}
+    noisy = {
+        "entities": [
+            {
+                "roles": ["technical"],
+                "vcardArray": ["vcard", [["email", {}, "text", "noc@net.test"]]],
+            },
+            {
+                "roles": ["abuse"],
+                "vcardArray": ["vcard", [["email", {}, "text", "abuse@net.test"]]],
+            },
+        ]
+    }
     assert rdap_emails(noisy) == ["abuse@net.test"], rdap_emails(noisy)
-
-    # Чужих брендов в BRAND_ABUSE нет, бренд всегда «Золотое Яблоко», копия бренду не шлётся
-    assert BRAND_ABUSE == {}
-    assert guess_brand({"url": "https://x.top/", "host": "x.top", "brand": "telegram"}) == ("goldapple", "")
-
-    # Официальные домены и их поддомены блокируются, мимикрия — нет
-    for legit_url in (
-        "https://goldapple.ru",
-        "https://shop.goldapple.ru/catalog",
-        "https://goldapple.kz/promo",
-        "https://m.goldapple.by/",
-        "https://goldapple.sa",
-        "https://goldapple.qa",
-        "https://goldapple.ae",
-    ):
-        assert is_legit_domain(legit_url) is True, legit_url
-
-    for phish_url in (
-        "https://goldapple.ru.fake-site.top/login",
-        "https://gold-apple-sale.shop/",
-        "https://mygoldapple.ru/",
-    ):
-        assert is_legit_domain(phish_url) is False, phish_url
-
-    assert submit_netcraft("https://shop.goldapple.ru/", "a@b.test")[0] == "BLOCKED"
-    assert submit_urlscan("https://goldapple.kz/")[0] == "BLOCKED"
-    assert submit_virustotal("https://goldapple.by/")[0] == "BLOCKED"
-
-    # Проверка каналов по стране и Cloudflare
+    assert guess_brand({}) == (policy.BRAND, None)
     os.environ["REPORTER_COUNTRY"] = "MY"
-    my_forms = [u for _, u in manual_forms({"url": "https://x.top/", "cloudflare": False})]
-    assert "https://aduan.mcmc.gov.my/" in my_forms, "country channels must lead the list"
+    my_forms = [
+        u for _, u in manual_forms({"url": "https://x.top/", "cloudflare": False})
+    ]
+    assert "https://aduan.mcmc.gov.my/" in my_forms, (
+        "country channels must lead the list"
+    )
     os.environ["REPORTER_COUNTRY"] = ""
     assert "https://aduan.mcmc.gov.my/" not in [
         u for _, u in manual_forms({"url": "https://x.top/", "cloudflare": False})
     ]
-
     info = {
-        "url": "https://goldapple.ru.fake-site.top/promo",
-        "host": "goldapple.ru.fake-site.top",
-        "domain": "fake-site.top",
+        "url": "https://x.top/gold-apple",
+        "host": "x.top",
+        "domain": "x.top",
         "ips": [],
         "ns": [],
         "registrar": None,
         "created": None,
         "network": None,
-        "registrar_abuse": ["abuse@reg.test"],
+        "registrar_abuse": [],
         "ip_abuse": [],
         "cloudflare": True,
         "brand": None,
     }
-    assert guess_brand(info) == ("goldapple", "")
+    assert guess_brand(info) == (policy.BRAND, None)
     assert "abuse.cloudflare.com" in manual_forms(info)[0][1]
-    body = complaint_body(info, "registrar")
-    assert "fake-site.top" in body
-    assert TARGET_BRAND_LABEL in body
-
-    # build_emls не должен включать почту бренда и должен отказывать для официального домена
-    with tempfile.TemporaryDirectory() as tmp:
-        emls = build_emls(info, tmp)
-        addrs = [addr for _, addr, *_ in emls]
-        assert "abuse@reg.test" in addrs
-        assert not any("goldapple" in a.lower() for a in addrs)
-
-        legit_info = dict(info, url="https://goldapple.ru/sale", host="goldapple.ru", domain="goldapple.ru")
-        blocked = False
-        try:
-            build_emls(legit_info, tmp)
-        except OfficialDomainError:
-            blocked = True
-        assert blocked, "build_emls must reject official Gold Apple domains"
-
+    assert "x.top" in complaint_body(info, "registrar")
     print("selftest OK")
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Подача жалоб на фишинговые ресурсы «Золотого Яблока».")
-    ap.add_argument("url", nargs="?", help="фишинговая ссылка")
-    ap.add_argument("--send", action="store_true", help="реально отправить жалобы (по умолчанию тестовый запуск)")
-    ap.add_argument("--out", default="reports", help="папка для черновиков .eml")
-    ap.add_argument("--brand", help="игнорируется — цель всегда «Золотое Яблоко»")
+    ap = argparse.ArgumentParser(
+        description="Report a phishing URL everywhere at once."
+    )
+    ap.add_argument("url", nargs="?", help="the phishing URL")
+    ap.add_argument(
+        "--send", action="store_true", help="actually submit (default is dry run)"
+    )
+    ap.add_argument(
+        "--out", default="reports", help="directory for .eml complaint drafts"
+    )
     ap.add_argument(
         "--compose",
         action="store_true",
-        help="открыть черновики писем в локальной почтовой программе (ничего не отправляет)",
+        help="open every complaint as a prefilled draft in your own mail app "
+        "(sends nothing - you press Send yourself)",
     )
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
@@ -660,16 +635,22 @@ if __name__ == "__main__":
         selftest()
         sys.exit(0)
     if not a.url:
-        ap.error("укажите URL или --selftest")
-    if is_legit_domain(a.url):
-        print(f"[ЗАБЛОКИРОВАНО] {a.url} — официальный домен «Золотого Яблока».")
-        sys.exit(1)
+        ap.error("give a URL, or --selftest")
+    a.url = policy.target(a.url)
     out = os.path.join(a.out, urllib.parse.urlparse(a.url).hostname or "target")
-    info = run(a.url, a.send, out, TARGET_BRAND)
+    if not __import__("intake").guess_brand("", a.url):
+        print("Проверьте связь адреса с Золотым Яблоком.")
+    info = run(a.url, a.send, out)
     if a.compose:
         import subprocess
-        info["brand"] = TARGET_BRAND
-        drafts = build_emls(info, out)
+
+        policy.deliverable(a.url)
+        import server
+
+        drafts = build_emls(info, out, server.load_config())
         for _path, addr, _label, subj, body in drafts:
             subprocess.Popen(["open", compose_links(addr, subj, body)["mailto"]])
-        print(f"Открыто черновиков: {len(drafts)}. Проверьте письма и отправьте вручную.")
+        print(
+            f"Opened {len(drafts)} prefilled drafts in your mail app. "
+            f"Read each one and press Send yourself — this tool sent nothing."
+        )
