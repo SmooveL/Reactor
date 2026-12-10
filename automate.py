@@ -1,23 +1,31 @@
-"""Драйвер Playwright для заполнения форм жалоб вендоров.
+"""Playwright driver.
 
-Для каждого сайта параллельно (по 5 вкладок):
-1. открывает форму жалобы и отклоняет cookie-баннер
-2. заполняет текстовые поля (URL / email / имя / комментарий)
-3. выбирает тип угрозы («Phishing», «Fraud», «Malicious»...) и бренд («Другое» при отсутствии ЗЯ)
-4. воспроизводит шаги из сохранённого рецепта (recipes/<site>.json)
-5. определяет наличие CAPTCHA
-6. ОСТАНАВЛИВАЕТСЯ. Ничего не отправляется до нажатия «Отправить все».
+Per site, in parallel (5 at a time):
+  1. open the report page, decline cookies
+  2. fill text fields (URL / email / name / comment)
+  3. pick threat-type dropdowns and radios ("Phishing", "Fraud", "Malicious"...)
+  4. replay anything you taught it on a previous run (recipes/<site>.json)
+  5. detect whether a CAPTCHA guards the form
+  6. Hand challenges to the operator and monitor receipts. Only explicitly
+     approved, unprotected stages can use the group submission command.
 
-Не переходит на сам фишинговый сайт. Работает в отдельном профиле браузера.
+While tabs are open it records what you click and choose, so next run does it
+for you. Passwords are never recorded; your text is stored as {{url}}-style
+tokens, never raw.
+
+Vendor forms use a dedicated browser profile. The training session is offline.
 """
+
 import asyncio
+from pathlib import Path
+import shutil
+import form_queue as flow
+import policy
 import json
 import os
 import re
-import shutil
 from datetime import datetime, timezone
 
-import reactor as fs
 from sites import SITES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,49 +35,50 @@ LOG_PATH = os.path.join(HERE, "reports", "log.jsonl")
 RECORDER_JS = os.path.join(HERE, "recorder.js")
 MAX_PARALLEL = 5
 
-BRAND_LABEL = fs.TARGET_BRAND_LABEL
-
-# ---- классификация полей формы --------------------------------------------
+# ---- field classification -------------------------------------------------
 PATTERNS = [
-    ("email",   re.compile(r"e-?mail|contact|почт", re.I)),
-    ("url",     re.compile(r"\burl\b|website|web site|\bsite\b|address|domain|link|search|query|\bq\b|ссылк|сайт|домен|адрес", re.I)),
-    ("comment", re.compile(r"comment|descri|detail|message|reason|note|additional|explain|remark|коммент|описан|причин|подробн|сообщен", re.I)),
-    ("name",    re.compile(r"(^|[^a-zа-яё])name([^a-zа-яё]|$)|full.?name|your.?name|ваше имя|фио|\bимя\b", re.I)),
+    ("brand", re.compile(r"\bbrand\b|бренд", re.I)),
+    ("email", re.compile(r"e-?mail|contact", re.I)),
+    (
+        "url",
+        re.compile(
+            r"\burl\b|website|web site|\bsite\b|address|domain|link|search|query|\bq\b",
+            re.I,
+        ),
+    ),
+    (
+        "comment",
+        re.compile(
+            r"comment|descri|detail|message|reason|note|additional|explain|remark", re.I
+        ),
+    ),
+    ("name", re.compile(r"(^|[^a-z])name([^a-z]|$)|full.?name|your.?name", re.I)),
 ]
-SKIP_PAT = re.compile(r"captcha|password|card|phone|subscribe|newsletter|капча|парол|карт|телефон", re.I)
+SKIP_PAT = re.compile(
+    r"captcha|turnstile|капч|password|card|phone|subscribe|newsletter", re.I
+)
 
-# ---- тип угрозы / категории (сначала самые точные) ------------------------
+# ---- threat type / category, best choice first ----------------------------
 THREAT_WORDS = [
-    r"phish", r"фишинг", r"credential.?(theft|harvest)", r"deceptive", r"fraud", r"scam",
-    r"мошеннич", r"spoof", r"impersonat", r"malicious", r"вредонос", r"\bmalware\b",
-    r"security risk", r"suspicious", r"подозрительн", r"spam", r"compromis",
+    r"phish",
+    r"credential.?(theft|harvest)",
+    r"deceptive",
+    r"fraud",
+    r"scam",
+    r"spoof",
+    r"impersonat",
+    r"malicious",
+    r"\bmalware\b",
+    r"security risk",
+    r"suspicious",
+    r"spam",
+    r"compromis",
 ]
 THREAT_RE = [re.compile(w, re.I) for w in THREAT_WORDS]
 NEGATIVE_RE = re.compile(
-    r"not |false positive|clean|safe|benign|remove|unblock|legitimate|dispute this|не фишинг|безопасн|ложное",
+    r"not |false positive|clean|safe|benign|remove|unblock|legitimate|dispute this",
     re.I,
 )
-
-# ---- списки брендов на формах вендоров ------------------------------------
-BRAND_SELECT_RE = re.compile(
-    r"brand|target|company|organi[sz]ation|victim|impersonat|affected|бренд|организ|компан|сервис",
-    re.I,
-)
-GOLDAPPLE_OPTION_RE = re.compile(r"gold\s*-?\s*apple|золот\w*\s+яблок", re.I)
-OTHER_OPTION_RE = re.compile(
-    r"(^|\b)(other|others|not listed|not in list|none of the above|другое|другой|иное|нет в списке)(\b|$)",
-    re.I,
-)
-
-CAPTCHA_JS = """
-() => {
-  const sels = ['iframe[src*="recaptcha"]','iframe[src*="hcaptcha"]','iframe[src*="turnstile"]',
-                'iframe[title*="captcha" i]','.g-recaptcha','.h-captcha','[data-sitekey]','#captcha',
-                'img[src*="captcha" i]','input[name*="captcha" i]'];
-  return sels.some(s => { const e = document.querySelector(s);
-    return e && (e.offsetParent !== null || e.tagName === 'IFRAME'); });
-}
-"""
 
 COLLECT_JS = """
 () => Array.from(document.querySelectorAll('input, textarea')).map((el, i) => {
@@ -81,34 +90,27 @@ COLLECT_JS = """
   const p = el.closest('label, .form-group, .field, td, li, div');
   return { i, type: (el.type || el.tagName).toLowerCase(),
     visible: r.width > 0 && r.height > 0 && el.offsetParent !== null,
-    disabled: el.disabled || el.readOnly, filled: !!el.value,
+    disabled: el.disabled || el.readOnly || !!el.closest('[data-sitekey],.cf-turnstile,.g-recaptcha,.h-captcha,.smart-captcha,[id*="captcha" i],[name*="captcha" i]'), filled: !!el.value,
     sig: [el.name, el.id, el.placeholder, el.getAttribute('aria-label'),
           el.getAttribute('title'), label, p ? (p.innerText||'').slice(0,120) : ''
          ].filter(Boolean).join(' ') };
 })
 """
 
-# Все <select> (с текстом подписей и опций) и все radio с подписями.
+# Every <select> with its option texts, and every radio with its label.
 CHOICES_JS = """
 () => {
   const out = {selects: [], radios: []};
   document.querySelectorAll('select').forEach((el, i) => {
     const r = el.getBoundingClientRect();
-    if (!(r.width > 0 && r.height > 0) || el.disabled) return;
-    let label = '';
-    if (el.labels) for (const l of el.labels) label += ' ' + (l.innerText || '');
-    if (el.id) { const fl = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
-                 if (fl) label += ' ' + (fl.innerText || ''); }
-    const p = el.closest('label, .form-group, .field, td, li, div');
-    const sig = [el.name, el.id, el.getAttribute('aria-label'), label,
-                 p ? (p.innerText||'').slice(0,80) : ''].filter(Boolean).join(' ');
-    out.selects.push({ i, name: el.name || el.id || '', sig,
+    if (!(r.width > 0 && r.height > 0) || el.disabled || el.closest('[data-sitekey],.cf-turnstile,.smart-captcha,[id*="captcha" i],[name*="captcha" i]')) return;
+    out.selects.push({ i, name: [el.name,el.id,el.getAttribute('aria-label'),el.labels?.[0]?.innerText].join(' '),
       chosen: el.selectedIndex,
       options: Array.from(el.options).map(o => ({v: o.value, t: (o.text||'').trim()})) });
   });
   document.querySelectorAll('input[type=radio]').forEach((el, i) => {
     const r = el.getBoundingClientRect();
-    if (!(r.width > 0 && r.height > 0) || el.disabled) return;
+    if (!(r.width > 0 && r.height > 0) || el.disabled || el.closest('[data-sitekey],.cf-turnstile,.smart-captcha,[id*="captcha" i],[name*="captcha" i]')) return;
     let label = '';
     if (el.labels) for (const l of el.labels) label += ' ' + (l.innerText || '');
     const p = el.closest('label, .form-check, .radio, li, td, div');
@@ -123,54 +125,52 @@ CHOICES_JS = """
 HARVEST_JS = "() => { try { return JSON.parse(sessionStorage.getItem('__fsrec') || '[]'); } catch(e) { return []; } }"
 
 SUBMIT_SELECTORS = [
-    "button[type=submit]", "input[type=submit]",
-    "button:has-text('Submit Report')", "button:has-text('Send Report')",
-    "button:has-text('Submit')", "button:has-text('Send')",
-    "button:has-text('Report')", "button:has-text('Отправить')", "button:has-text('Пожаловаться')",
-    # lookup-first вендоры: первая кнопка запускает проверку
-    "button:has-text('Check')", "button:has-text('Look up')", "button:has-text('Lookup')",
-    "button:has-text('Search')", "button:has-text('Проверить')",
+    "button[type=submit]",
+    "input[type=submit]",
+    "button:has-text('Submit Report')",
+    "button:has-text('Send Report')",
+    "button:has-text('Submit')",
+    "button:has-text('Send')",
+    "button:has-text('Report')",
+    # lookup-first vendors: the first button advances to the report form
+    "button:has-text('Check')",
+    "button:has-text('Look up')",
+    "button:has-text('Lookup')",
+    "button:has-text('Search')",
     "a[role=button]:has-text('Submit')",
 ]
 
 DECLINE_COOKIES = [
-    "button:has-text('Reject all')", "button:has-text('Reject All')",
-    "button:has-text('Decline')", "button:has-text('Only necessary')",
-    "button:has-text('Necessary only')", "button:has-text('Deny')",
-    "button:has-text('Отклонить')",
-    "#onetrust-reject-all-handler", ".ot-pc-refuse-all-handler",
+    "button:has-text('Reject all')",
+    "button:has-text('Reject All')",
+    "button:has-text('Decline')",
+    "button:has-text('Only necessary')",
+    "button:has-text('Necessary only')",
+    "button:has-text('Deny')",
+    "#onetrust-reject-all-handler",
+    ".ot-pc-refuse-all-handler",
 ]
-
-
-def ensure_brand_in_comment(comment, brand_label=BRAND_LABEL):
-    """Гарантирует, что в комментарии формы указан бренд «Золотое Яблоко (goldapple.ru)»."""
-    text = (comment or "").strip()
-    if not text:
-        return f"Phishing site impersonating {brand_label}."
-    if GOLDAPPLE_OPTION_RE.search(text):
-        return text
-    return f"Бренд: {brand_label}. {text}"
-
-
-def prepare_values(values):
-    """Нормализует значения формы: фиксирует бренд «Золотое Яблоко» и добавляет его в комментарий."""
-    out = dict(values or {})
-    out["brand"] = BRAND_LABEL
-    out["comment"] = ensure_brand_in_comment(out.get("comment", ""), BRAND_LABEL)
-    return out
 
 
 def classify(field):
     if field["disabled"] or not field["visible"] or field["filled"]:
         return None
-    if field["type"] in ("hidden", "submit", "button", "checkbox", "radio", "file", "password"):
+    if field["type"] in (
+        "hidden",
+        "submit",
+        "button",
+        "checkbox",
+        "radio",
+        "file",
+        "password",
+    ):
         return None
     sig = field["sig"]
     if SKIP_PAT.search(sig):
         return None
     if field["type"] == "email":
         return "email"
-    if field["type"] == "textarea" and not sig.strip():
+    if field["type"] == "textarea":
         return "comment"
     for kind, pat in PATTERNS:
         if pat.search(sig):
@@ -179,7 +179,7 @@ def classify(field):
 
 
 def best_threat_option(texts):
-    """Индекс опции, лучше всего обозначающей фишинг. None, если совпадений нет."""
+    """Index of the option that best means 'this is phishing'. None if no match."""
     best, best_rank = None, len(THREAT_RE)
     for idx, t in enumerate(texts):
         if not t or NEGATIVE_RE.search(t):
@@ -191,23 +191,12 @@ def best_threat_option(texts):
     return best
 
 
-def best_brand_option(texts):
-    """Выбирает «Золотое Яблоко» в списке брендов; если его нет — «Другое» / Other.
+# ---- recipes --------------------------------------------------------------
 
-    Возвращает кортеж (index, mode), где mode in ('exact', 'other', None).
-    """
-    for idx, t in enumerate(texts):
-        if t and GOLDAPPLE_OPTION_RE.search(t):
-            return idx, "exact"
-    for idx, t in enumerate(texts):
-        if t and OTHER_OPTION_RE.search(t):
-            return idx, "other"
-    return None, None
-
-
-# ---- рецепты --------------------------------------------------------------
 
 def recipe_path(site_id):
+    if not re.fullmatch(r"[a-z0-9_-]+", site_id):
+        raise ValueError("Некорректный идентификатор формы")
     return os.path.join(RECIPES_DIR, f"{site_id}.json")
 
 
@@ -216,27 +205,36 @@ def load_recipe(site_id):
     if not os.path.exists(p):
         return []
     try:
-        with open(p, "r", encoding="utf-8") as f:
-            return json.load(f).get("steps", [])
+        data = json.load(open(p))
+        return data["steps"] if data.get("learned_from_brand") == policy.BRAND else []
     except Exception:
         return []
 
 
 def tokenize(value, values):
-    """Заменяет специфичные для цели значения на токены {{url}}, {{domain}}, {{brand}} и др."""
+    """Strip anything target-specific out of recorded text and leave a token.
+
+    Substring-level, not whole-value: a free-text answer like
+    f"Fake {policy.BRAND} login at tegexyy.top" becomes
+    "Fake {{brand}} login at {{domain}}" so it re-renders correctly for the next
+    victim brand instead of naming the wrong company."""
     if not isinstance(value, str) or not value.strip():
         return value
     out = value
     if values.get("comment") and out.strip() == str(values["comment"]).strip():
         return "{{comment}}"
-    # Сначала самые длинные значения, чтобы URL заменился раньше домена.
-    for kind in sorted(("url", "email", "comment", "name", "brand", "domain"),
-                       key=lambda k: -len(str(values.get(k) or ""))):
+    # Longest actual value first, so the URL is tokenized before its own domain.
+    for kind in sorted(
+        ("url", "email", "comment", "name", "brand", "domain"),
+        key=lambda k: -len(str(values.get(k) or "")),
+    ):
         actual = str(values.get(kind) or "")
         if len(actual) >= 3:
             out = re.sub(re.escape(actual), "{{%s}}" % kind, out, flags=re.I)
     if "{{" not in out and len(out) > 120:
-        return "{{typed}}"
+        return (
+            "{{typed}}"  # long unrecognised prose: remember the field, forget the words
+        )
     return out
 
 
@@ -251,7 +249,13 @@ def detokenize(value, values):
 
 
 def generalizes_as(text, values):
-    """Определяет, как переносить сохранённый выбор на следующую жалобу."""
+    """How should a recorded menu/radio choice carry over to the NEXT report?
+
+    threat  - "Phishing", "Malicious" - means the same thing every time, replay it
+    brand   - names the impersonated company - must be re-picked for the new brand
+    target  - names this URL/domain - must be re-derived
+    sticky  - unrecognised - replay it, but flag it for your glance
+    """
     t = (text or "").strip()
     if not t:
         return "sticky"
@@ -261,7 +265,9 @@ def generalizes_as(text, values):
         if len(v) >= 4 and v.lower() in low:
             return "target"
     brand = str(values.get("brand") or "")
-    if (len(brand) >= 3 and brand.lower() in low) or GOLDAPPLE_OPTION_RE.search(t):
+    if brand_option([low], False) is not None or (
+        len(brand) >= 3 and brand.lower() in low
+    ):
         return "brand"
     if not NEGATIVE_RE.search(t) and any(p.search(t) for p in THREAT_RE):
         return "threat"
@@ -272,57 +278,82 @@ def save_recipe(site_id, steps, values):
     if not steps:
         return 0
     os.makedirs(RECIPES_DIR, exist_ok=True)
-    norm = prepare_values(values)
     clean, seen = [], set()
     for s in steps:
         act = s.get("act")
+        if re.search(
+            r"passw|secret|token|парол|captcha|капч|turnstile|api.key",
+            s.get("sel", ""),
+            re.I,
+        ):
+            continue
         if act == "fill":
-            s = {**s, "value": tokenize(s.get("value"), norm),
-                 "gen": generalizes_as(s.get("value"), norm)}
+            s = {k: s[k] for k in ("act", "sel", "value")}
+        if act == "click" and (
+            s.get("type") == "submit"
+            or re.search("отправ|пожалова|submit|send|report", s.get("text", ""), re.I)
+        ):
+            continue
+        if act == "fill":
+            s = {
+                **s,
+                "value": tokenize(s.get("value"), values),
+                "gen": generalizes_as(s.get("value"), values),
+            }
         elif act in ("select", "check"):
-            s = {**s, "gen": generalizes_as(s.get("text"), norm),
-                 "text": tokenize(s.get("text"), norm)}
+            s = {
+                **s,
+                "gen": generalizes_as(s.get("text"), values),
+                "text": tokenize(s.get("text"), values),
+            }
+        if s.get("gen") == "brand" and act == "select":
+            s.update(value="", text="{{brand}}")
         key = (act, s.get("sel"), str(s.get("value")), str(s.get("checked")))
         if key in seen:
             continue
         seen.add(key)
         clean.append(s)
-    payload = {
-        "site": site_id,
-        "updated": datetime.now(timezone.utc).isoformat(),
-        "learned_from_brand": BRAND_LABEL,
-        "steps": clean,
-    }
-    with open(recipe_path(site_id), "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2, ensure_ascii=False)
+    json.dump(
+        {
+            "site": site_id,
+            "updated": datetime.now(timezone.utc).isoformat(),
+            "learned_from_brand": values.get("brand") or None,
+            "steps": clean,
+        },
+        open(recipe_path(site_id), "w"),
+        indent=2,
+    )
     return len(clean)
 
 
-async def pick_option_matching(loc, wanted, fallback_other=False):
-    """Выбирает опцию <select>, содержащую `wanted`; при fallback_other выбирает «Другое»/Other."""
+async def pick_option_matching(loc, wanted):
+    """Choose the <select> option whose visible text mentions `wanted`."""
     try:
-        opts = await loc.evaluate("el => Array.from(el.options).map(o => [o.value, (o.text || '').trim()])")
+        opts = await loc.evaluate(
+            "el => Array.from(el.options).map(o => [o.value, o.text])"
+        )
     except Exception:
-        return None, None
-    texts = [t for _, t in opts]
-    if wanted:
-        for value, text in opts:
-            if wanted.lower() in text.lower():
-                await loc.select_option(value=value, timeout=2500)
-                return text, "exact"
-    if fallback_other:
-        idx, mode = best_brand_option(texts)
-        if idx is not None:
-            value, text = opts[idx]
+        return None
+    if wanted == policy.BRAND:
+        idx = brand_option([text for _, text in opts])
+        if idx is None:
+            return None
+        await loc.select_option(value=opts[idx][0], timeout=2500)
+        return opts[idx][1]
+    for value, text in opts:
+        if wanted.lower() in (text or "").lower():
             await loc.select_option(value=value, timeout=2500)
-            return text, mode
-    return None, None
+            return text
+    return None
 
 
 async def replay(page, steps, values):
-    """Воспроизводит обученные шаги. Возвращает (steps_applied, flags)."""
+    """Replay learned steps, but re-derive anything that was specific to the last
+    target. Returns (steps_applied, flags) - flags are things you should eyeball."""
     done, flags = 0, []
     for st in steps:
+        if await has_captcha(page):
+            break
         gen = st.get("gen", "sticky")
         try:
             loc = page.locator(st["sel"]).first
@@ -331,40 +362,49 @@ async def replay(page, steps, values):
             act = st.get("act")
 
             if act == "fill":
+                if await loc.evaluate(
+                    "e=>e.type==='password'||e.type==='file'||!!e.value"
+                ):
+                    continue
                 await loc.fill(detokenize(st.get("value", ""), values), timeout=2500)
 
             elif act == "select":
                 if gen == "threat":
                     await loc.select_option(value=st.get("value"), timeout=2500)
-                elif gen == "brand":
-                    hit, mode = await pick_option_matching(loc, values.get("brand", ""), fallback_other=True)
+                elif gen in ("brand", "target"):
+                    wanted = values.get("brand" if gen == "brand" else "domain") or ""
+                    hit = await pick_option_matching(loc, wanted) if wanted else None
                     if not hit:
-                        flags.append("список брендов: не найдено «Золотое Яблоко» и «Другое» — выберите вручную")
-                        continue
-                    if mode == "other":
-                        values["comment"] = ensure_brand_in_comment(values.get("comment", ""), BRAND_LABEL)
-                elif gen == "target":
-                    wanted = values.get("domain") or ""
-                    hit, _ = await pick_option_matching(loc, wanted, fallback_other=False) if wanted else (None, None)
-                    if not hit:
-                        flags.append(f"список цели: нет варианта для «{wanted}» — проверьте вручную")
+                        flags.append(
+                            f"В списке не найден вариант '{wanted}', проверьте вручную"
+                        )
                         continue
                 else:
                     await loc.select_option(value=st.get("value"), timeout=2500)
-                    flags.append(f"повторён прошлый ответ «{(st.get('text') or '')[:32]}» — проверьте")
+                    flags.append(
+                        f"прошлый ответ '{(st.get('text') or '')[:32]}' — проверьте"
+                    )
 
             elif act == "check":
                 if gen in ("brand", "target"):
-                    flags.append("пропущен выбор, привязанный к прошлой цели — отметьте вручную")
+                    flags.append("Выберите значение вручную")
                     continue
                 if st.get("checked", True):
                     await loc.check(timeout=2500)
                 if gen == "sticky":
-                    flags.append(f"повторён прошлый флажок «{(st.get('text') or '')[:32]}» — проверьте")
+                    flags.append(
+                        f"прошлый выбор '{(st.get('text') or '')[:32]}' — проверьте"
+                    )
 
             elif act == "click":
-                if re.search(r"submit|send|report now|отправить|пожаловаться", st.get("text", ""), re.I):
-                    continue  # автонажатие отправки из рецепта запрещено
+                if re.search(
+                    r"submit|send|report now|отправ|пожалова", st.get("text", ""), re.I
+                ):
+                    continue  # replaying a submit is the one thing we never do here
+                if await loc.evaluate(
+                    "e=>!!e.closest('button[type=submit],button:not([type]),input[type=submit]')"
+                ):
+                    continue
                 await loc.click(timeout=2500)
             else:
                 continue
@@ -376,12 +416,15 @@ async def replay(page, steps, values):
     return done, flags
 
 
-# ---- работа со страницей --------------------------------------------------
+# ---- page work ------------------------------------------------------------
+
 
 async def recording(page, on):
-    """Запись действий включена только пока вкладка находится в руках специалиста."""
+    """Recorder is armed only while the tab belongs to you."""
     try:
-        await page.evaluate(f"() => {{ window.__fsrec_on = {'true' if on else 'false'}; }}")
+        await page.evaluate(
+            f"() => {{ window.__fsrec_on = {'true' if on else 'false'}; }}"
+        )
     except Exception:
         pass
 
@@ -417,8 +460,27 @@ async def fill_text(page, values):
     return done
 
 
-async def pick_threats(page, values=None):
-    """Выбирает тип угрозы («Phishing» и аналоги) и бренд («Золотое Яблоко» или «Другое»)."""
+def brand_option(texts, allow_other=True):
+    for pattern in [r"золотое\s+яблоко|gold[ -]?apple"] + (
+        [r"^\s*(?:other|другое|иной|другой)\b"] if allow_other else []
+    ):
+        for i, t in enumerate(texts):
+            if re.search(pattern, t, re.I):
+                return i
+    return None
+
+
+def choose(name, texts):
+    if (
+        re.search(r"brand|бренд|компани|impersonat", name, re.I)
+        or brand_option(texts, False) is not None
+    ):
+        return brand_option(texts)
+    return best_threat_option(texts)
+
+
+async def pick_threats(page):
+    """Set every dropdown / radio group that looks like a threat classifier."""
     picked = []
     try:
         ch = await page.evaluate(CHOICES_JS)
@@ -426,38 +488,27 @@ async def pick_threats(page, values=None):
         return picked
     selects = page.locator("select")
     for s in ch["selects"]:
-        opt_texts = [o["t"] for o in s["options"]]
-        idx = best_threat_option(opt_texts)
-        if idx is not None:
-            if idx == s["chosen"]:
-                continue
-            try:
-                await selects.nth(s["i"]).select_option(value=s["options"][idx]["v"], timeout=2500)
-                picked.append(f"{s['name'] or 'список'}={s['options'][idx]['t']}")
-            except Exception:
-                continue
+        idx = choose(s["name"], [o["t"] for o in s["options"]])
+        if idx is None or idx == s["chosen"]:
             continue
-
-        # Если это список брендов — ищем «Золотое Яблоко», иначе выбираем «Другое» / Other
-        if BRAND_SELECT_RE.search(s.get("sig", "")):
-            b_idx, mode = best_brand_option(opt_texts)
-            if b_idx is not None and b_idx != s["chosen"]:
-                try:
-                    await selects.nth(s["i"]).select_option(value=s["options"][b_idx]["v"], timeout=2500)
-                    picked.append(f"{s['name'] or 'бренд'}={s['options'][b_idx]['t']}")
-                    if mode == "other" and values is not None:
-                        values["comment"] = ensure_brand_in_comment(values.get("comment", ""), BRAND_LABEL)
-                except Exception:
-                    continue
-
+        try:
+            await selects.nth(s["i"]).select_option(
+                value=s["options"][idx]["v"], timeout=2500
+            )
+            picked.append(f"{s['name'] or 'dropdown'}={s['options'][idx]['t']}")
+        except Exception:
+            continue
     radios = page.locator("input[type=radio]")
     by_group, seen_groups = {}, set()
     for r in ch["radios"]:
         by_group.setdefault(r["group"], []).append(r)
     for group, members in by_group.items():
-        if group in seen_groups or any(m["checked"] for m in members):
+        if group in seen_groups or (
+            not re.search("brand|бренд", group, re.I)
+            and any(m["checked"] for m in members)
+        ):
             continue
-        idx = best_threat_option([m["text"] for m in members])
+        idx = choose(group, [m["text"] for m in members])
         if idx is None:
             continue
         try:
@@ -470,13 +521,13 @@ async def pick_threats(page, values=None):
 
 
 async def has_captcha(page):
-    try:
-        return bool(await page.evaluate(CAPTCHA_JS))
-    except Exception:
-        return True  # если нельзя проверить — считаем, что CAPTCHA есть
+    view = await flow.snapshot(page)
+    return not view or view["captcha"]
 
 
 async def find_submit(page):
+    """A backgrounded tab reports differently than a fronted one, so anything that
+    is about to be clicked gets fronted first."""
     for sel in SUBMIT_SELECTORS:
         try:
             loc = page.locator(sel).first
@@ -489,210 +540,317 @@ async def find_submit(page):
 
 def expand(template, url):
     import urllib.parse
+
     p = urllib.parse.urlparse(url)
-    return template.format(url=url, qurl=urllib.parse.quote(url, safe=""),
-                           domain=p.hostname or url)
+    return template.format(
+        url=url, qurl=urllib.parse.quote(url, safe=""), domain=p.hostname or url
+    )
 
 
 async def prepare(ctx, site, url, values, recorder_src, sem, entry_cb):
-    entry = {"site": site["id"], "name": site["name"], "kind": site["kind"],
-             "filled": [], "picked": [], "replayed": 0, "captcha": None,
-             "can_autosubmit": False, "submitted": False, "verified": False,
-             "stage": 1, "flags": [], "status": "открытие",
-             "note": site["note"], "ts": datetime.now(timezone.utc).isoformat(),
-             "reported_url": url, "recipe_steps": len(load_recipe(site["id"]))}
+    entry = {
+        "site": site["id"],
+        "state": "opening",
+        "name": site["name"],
+        "kind": site["kind"],
+        "filled": [],
+        "picked": [],
+        "replayed": 0,
+        "captcha": None,
+        "can_autosubmit": False,
+        "submitted": False,
+        "verified": False,
+        "stage": 1,
+        "flags": [],
+        "status": "открытие",
+        "note": site["note"],
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "reported_url": url,
+        "recipe_steps": len(load_recipe(site["id"])),
+    }
     page = None
     async with sem:
         try:
             page = await ctx.new_page()
-            await page.add_init_script(recorder_src)
+            if recorder_src:
+                await page.add_init_script(recorder_src)
             target = expand(site["prefill"], url) if site["prefill"] else site["url"]
             entry["opened"] = target
-            await page.goto(target, wait_until="domcontentloaded", timeout=45000)
+            response = await page.goto(
+                target, wait_until="domcontentloaded", timeout=45000
+            )
+            if response and response.status >= 400 and not await has_captcha(page):
+                raise ValueError("Страница недоступна")
             await recording(page, False)
-            await decline_cookies(page)
+            protected_at_load = await has_captcha(page)
+            if not protected_at_load:
+                await decline_cookies(page)
             await page.wait_for_timeout(1500)
 
-            entry["picked"] = await pick_threats(page, values)
             entry["filled"] = await fill_text(page, values)
-            if not entry["filled"]:
-                # SPA-страницы отрисовывают поля с задержкой. Повторяем один раз.
+            if (
+                not protected_at_load
+                and not entry["filled"]
+                and not await has_captcha(page)
+            ):
+                # SPA sites paint their inputs late. One patient rescan.
                 await page.wait_for_timeout(4000)
-                await decline_cookies(page)
-                entry["picked"] = list(dict.fromkeys(entry["picked"] + await pick_threats(page, values)))
+                if not await has_captcha(page):
+                    await decline_cookies(page)
                 entry["filled"] = await fill_text(page, values)
 
-            entry["replayed"], entry["flags"] = await replay(page, load_recipe(site["id"]), values)
-            if entry["replayed"]:
-                entry["picked"] = list(dict.fromkeys(entry["picked"] + await pick_threats(page, values)))
-                newly_filled = await fill_text(page, values)
-                entry["filled"] = list(dict.fromkeys(entry["filled"] + newly_filled))
-
-            entry["captcha"] = await has_captcha(page)
-            entry["can_autosubmit"] = (not entry["captcha"]) and bool(await find_submit(page))
+            if not protected_at_load and not await has_captcha(page):
+                entry["picked"] = await pick_threats(page)
+                entry["replayed"], entry["flags"] = await replay(
+                    page, load_recipe(site["id"]), values
+                )
+                if entry["replayed"] and not await has_captcha(page):
+                    entry["picked"] += await pick_threats(page)
+                    if not entry["filled"]:
+                        entry["filled"] = await fill_text(page, values)
+            view = await flow.snapshot(page)
+            if view is None:
+                raise ValueError("Нет ответа от формы")
+            flow.remember(entry, view)
+            entry["captcha"] = protected_at_load or view["captcha"]
             bits = []
             if entry["filled"]:
-                bits.append("заполнено: " + "+".join(entry["filled"]))
+                bits.append("заполнено полей: " + str(len(entry["filled"])))
             if entry["picked"]:
-                bits.append(f"выбрано: {len(entry['picked'])}")
+                bits.append(f"{len(entry['picked'])} значений выбрано")
             if entry["replayed"]:
-                bits.append(f"шагов рецепта: {entry['replayed']}")
+                bits.append(f"{entry['replayed']} шагов по рецепту")
             if entry["flags"]:
-                bits.append(f"проверить: {len(entry['flags'])}")
-            entry["status"] = ", ".join(bits) or "открыто, нечего автозаполнять"
-            await recording(page, True)
+                bits.append(f"{len(entry['flags'])} требуют внимания")
+            text = ", ".join(bits)
             if entry["captcha"]:
-                entry["status"] += " — CAPTCHA, отправьте вручную"
-            elif entry["can_autosubmit"]:
-                entry["status"] += " — готово к отправке"
+                flow.handoff(entry)
+            elif await find_submit(page) and not entry["flags"]:
+                flow.update(
+                    entry, "ready", (text + " · " if text else "") + "готово к отправке"
+                )
+                await recording(page, True)
+            else:
+                flow.update(
+                    entry,
+                    "manual",
+                    (text + " · " if text else "") + "проверьте вкладку вручную",
+                )
+                await recording(page, True)
         except Exception as e:
-            entry["status"] = f"FAIL: {type(e).__name__}: {str(e)[:110]}"
+            flow.update(entry, "error", f"Ошибка открытия ({type(e).__name__})")
     entry_cb(entry)
     return page, entry
 
 
-# Строгий паттерн подтверждения: кроме текста проверяем исчезновение кнопки отправки.
-DONE_RE = re.compile(
-    r"thank you for (your |the )?(report|submission|feedback)|"
-    r"(report|submission|request|url)[^.]{0,40}(has been|was) (received|submitted|sent)|"
-    r"we have received your|successfully submitted|submission (was )?successful|"
-    r"спасибо за (обращение|жалобу|сообщение)|жалоба (успешно )?(принята|отправлена)",
-    re.I,
-)
+DONE_RE = flow.RECEIPT
 
 
 async def submit_one(page, entry, values):
-    """Один клик за нажатие. Для двухшаговых форм заполняет следующий шаг и ждёт нового нажатия."""
-    if entry["captcha"]:
-        entry["status"] = "пропущено — требуется прохождение CAPTCHA"
+    """Один подтверждённый оператором этап. После CAPTCHA вкладка навсегда ручная."""
+    policy.deliverable(entry["reported_url"])
+    if entry.get("state") != "ready" or entry.get("manual") or entry.get("submitted"):
         return entry
+    if entry.get("captcha") or await has_captcha(page):
+        return flow.handoff(entry)
     try:
         await page.bring_to_front()
         await page.wait_for_timeout(300)
-    except Exception:
-        pass
-    btn = await find_submit(page)
-    if not btn:
-        entry["status"] = "пропущено — кнопка отправки не найдена, завершите вручную"
-        return entry
-    before = page.url
-    try:
+        btn = await find_submit(page)
+        if not btn:
+            return flow.update(entry, "manual", "Кнопка не найдена. Проверьте вкладку.")
         await recording(page, False)
-        await btn.click(timeout=6000)
-        await page.wait_for_timeout(4000)
-        await recording(page, False)
-        body = ""
-        try:
-            body = (await page.inner_text("body"))[:2500]
-        except Exception:
-            pass
-
-        gone = await find_submit(page) is None
-        if gone:
-            await recording(page, True)
-        if DONE_RE.search(body) and gone:
-            entry["submitted"] = entry["verified"] = True
-            entry["status"] = f"отправлено — confirmed сайтом (шаг {entry['stage']})"
-            return entry
-        if gone and page.url != before:
-            entry["submitted"] = True
-            entry["status"] = "нажато, форма закрылась — вероятно отправлено, проверьте вкладку"
-            return entry
-
-        # Подтверждения нет — проверяем, появился ли следующий этап формы.
-        entry["stage"] += 1
-        newly = await pick_threats(page, values)
-        entry["filled"] = await fill_text(page, values) or entry["filled"]
-        entry["picked"] = list(dict.fromkeys(entry["picked"] + newly))
-        entry["captcha"] = await has_captcha(page)
-        entry["can_autosubmit"] = (not entry["captcha"]) and bool(await find_submit(page))
-        await recording(page, True)
-
-        if entry["can_autosubmit"] and (newly or page.url != before):
-            bits = f"шаг {entry['stage']} готов"
-            if newly:
-                bits += " — выбрано: " + "; ".join(newly)
-            entry["status"] = bits + " — нажмите «Отправить все» ещё раз"
-        elif entry["captcha"]:
-            entry["status"] = f"шаг {entry['stage']} — появилась CAPTCHA, завершите вручную"
-        else:
-            entry["submitted"] = True
-            entry["status"] = (
-                "нажато, страница сменилась без подтверждения — проверьте вкладку"
-                if page.url != before
-                else "нажато, видимых изменений нет — проверьте вкладку"
+        before = page.url
+        current = await flow.snapshot(page)
+        if (
+            not current
+            or not current["loaded"]
+            or not flow.same_origin(before, entry.get("origin", ""))
+        ):
+            return flow.update(
+                entry, "manual", "Страница изменилась. Проверьте вкладку вручную."
             )
+        if current["captcha"]:
+            return flow.handoff(entry)
+        flow.remember(entry, current)
+        await btn.click(timeout=6000)
+        entry["submitted"] = True
+        await page.wait_for_timeout(3500)
+        view = await flow.snapshot(page)
+        flow.reconcile(entry, view)
+        if entry["state"] != "ready":
+            return entry
+        if (
+            view
+            and view["controls"]
+            and flow.same_origin(view["href"], entry["origin"])
+            and entry["stage"] < 3
+        ):
+            filled = await fill_text(page, values)
+            if await has_captcha(page):
+                return flow.handoff(entry)
+            newly = await pick_threats(page)
+            if await has_captcha(page):
+                return flow.handoff(entry)
+            if (newly or filled) and await find_submit(page):
+                entry.update(
+                    stage=entry["stage"] + 1,
+                    submitted=False,
+                    filled=filled,
+                    picked=newly,
+                )
+                await recording(page, True)
+                return flow.update(
+                    entry,
+                    "ready",
+                    f"Этап {entry['stage']} готов. Проверьте перед отправкой.",
+                )
+        return flow.update(
+            entry, "unconfirmed", "Нет подтверждения. Повторная отправка отключена."
+        )
     except Exception as e:
-        entry["status"] = f"FAIL при отправке: {type(e).__name__}: {str(e)[:80]}"
-    return entry
-
-
-async def open_all(url, values, site_ids=None, headless=False,
-                   stop_event=None, submit_event=None, on_result=None, learn=True):
-    if fs.is_legit_domain(url):
-        raise fs.OfficialDomainError(
-            f"Отказ: {url} — официальный домен «Золотого Яблока». Формы вендоров не открываются."
+        return flow.update(
+            entry, "error", f"Ошибка отправки ({type(e).__name__}). Проверьте вкладку."
         )
 
+
+async def open_all(
+    url,
+    values,
+    site_ids=None,
+    headless=False,
+    stop_event=None,
+    commands=None,
+    on_result=None,
+    learn=True,
+    auto_focus=False,
+    demo=False,
+):
     from playwright.async_api import async_playwright
 
-    norm_values = prepare_values(values)
-    chosen = [s for s in SITES if (s["id"] in site_ids if site_ids else not s.get("skip"))]
-    recorder_src = ""
-    if learn and os.path.exists(RECORDER_JS):
-        with open(RECORDER_JS, "r", encoding="utf-8") as f:
-            recorder_src = f.read()
+    if demo:
+        url = policy.target(url)
+        if not policy.demo(url):
+            raise ValueError("Нужен учебный адрес")
+        learn = False
+    else:
+        url = policy.deliverable(url)
+    values.update(brand=policy.BRAND, url=url)
+    chosen = [
+        s for s in SITES if (s["id"] in site_ids if site_ids else not s.get("skip"))
+    ]
+    if demo:
+        chosen = [
+            dict(
+                id=f"demo{i}",
+                name=f"Учебная форма № {i}",
+                url=f"https://forms.reactor.test/{i}",
+                kind="report",
+                prefill=None,
+                note="Поставьте отметку и отправьте форму в учебном окне.",
+            )
+            for i in (1, 2)
+        ]
+    recorder_src = (
+        Path(RECORDER_JS).read_text(encoding="utf8")
+        if learn and os.path.exists(RECORDER_JS)
+        else ""
+    )
     os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
     entries, pages = {}, {}
 
     def publish(e):
         entries[e["site"]] = e
+        e["demo"] = demo
+        if demo and e.get("state") == "captcha":
+            e["status"] = "Поставьте отметку в учебном окне и отправьте форму в макет."
+        if demo and e.get("verified"):
+            e["status"] = "Учебный макет подтвердил получение."
+        # ponytail: append-on-change, not a bulk write at the end. A killed session
+        # used to lose every result it had already produced.
         try:
-            with open(LOG_PATH, "a", encoding="utf-8") as f:
-                f.write(json.dumps(e, ensure_ascii=False) + "\n")
+            with open(LOG_PATH, "a") as f:
+                f.write(json.dumps(e) + "\n")
         except Exception:
             pass
         if on_result:
             on_result(dict(e))
 
     async with async_playwright() as pw:
-        async def launch():
-            return await pw.chromium.launch_persistent_context(
-                PROFILE_DIR, headless=headless, viewport={"width": 1280, "height": 900},
-                args=["--disable-blink-features=AutomationControlled"])
-        try:
-            ctx = await launch()
-        except Exception:
-            for f in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
-                try:
-                    os.unlink(os.path.join(PROFILE_DIR, f))
-                except OSError:
-                    pass
-            ctx = await launch()
+        executable = (
+            None
+            if Path(pw.chromium.executable_path).exists()
+            else shutil.which("chromium")
+        )
+        if demo:
+            browser = await pw.chromium.launch(
+                executable_path=executable,
+                headless=headless,
+                args=[
+                    "--disable-background-networking",
+                    "--host-resolver-rules=MAP * ~NOTFOUND",
+                ],
+            )
+            ctx = await browser.new_context(
+                service_workers="block", accept_downloads=False
+            )
+            source = Path(HERE, "demo", "manual.html").read_bytes()
+
+            async def restrict(route):
+                if (
+                    route.request.url in {s["url"] for s in chosen}
+                    and route.request.method == "GET"
+                ):
+                    return await route.fulfill(
+                        content_type="text/html; charset=utf-8", body=source
+                    )
+                await route.abort()
+
+            await ctx.route("**/*", restrict)
+            await ctx.route_web_socket("**/*", lambda ws: ws.close())
+        else:
+            ctx = await pw.chromium.launch_persistent_context(
+                PROFILE_DIR,
+                executable_path=executable,
+                headless=headless,
+                viewport={"width": 1280, "height": 900},
+            )
         sem = asyncio.Semaphore(MAX_PARALLEL)
-        done = await asyncio.gather(*[
-            prepare(ctx, s, url, dict(norm_values), recorder_src, sem, publish) for s in chosen],
-            return_exceptions=True)
-        for res in done:
+        done = await asyncio.gather(
+            *[prepare(ctx, s, url, values, recorder_src, sem, publish) for s in chosen],
+            return_exceptions=True,
+        )
+        for site, res in zip(chosen, done):
             if isinstance(res, tuple):
                 page, entry = res
                 if page:
                     pages[entry["site"]] = page
 
-        ready = [e for e in entries.values() if e["can_autosubmit"]]
-        print(f"\nПодготовлено вкладок: {len(entries)}. "
-              f"Готовы к автоотправке: {len(ready)}, остальные требуют ручного участия.")
-        for e in entries.values():
-            print(f"  [{e['status'][:52]:<52}] {e['name']}")
+            else:
+                publish(
+                    dict(
+                        site=site["id"],
+                        name=site["name"],
+                        reported_url=url,
+                        state="error",
+                        status="Не удалось открыть форму.",
+                    )
+                )
 
         async def harvest():
             saved = 0
             for sid, page in list(pages.items()):
+                if (
+                    entries[sid].get("manual")
+                    or page.is_closed()
+                    or await has_captcha(page)
+                ):
+                    continue
                 try:
                     steps = await page.evaluate(HARVEST_JS)
                 except Exception:
                     continue
-                n = save_recipe(sid, steps, norm_values)
+                n = save_recipe(sid, steps, values)
                 if n and entries.get(sid, {}).get("learned") != n:
                     entries[sid]["learned"] = n
                     publish(entries[sid])
@@ -700,25 +858,21 @@ async def open_all(url, values, site_ids=None, headless=False,
             return saved
 
         if stop_event is not None:
-            ticks = 0
-            while not stop_event.is_set():
-                ticks += 1
-                if learn and ticks % 40 == 0:
-                    await harvest()
-                if submit_event is not None and submit_event.is_set():
-                    submit_event.clear()
-                    for sid, page in list(pages.items()):
-                        e = entries.get(sid)
-                        if not e or e.get("submitted"):
-                            continue
-                        publish(await submit_one(page, e, dict(norm_values)))
-                await asyncio.sleep(0.4)
+            await flow.manage(
+                pages,
+                entries,
+                publish,
+                stop_event,
+                commands,
+                lambda p, e: submit_one(p, e, values),
+                harvest if learn else None,
+                auto_focus,
+            )
         else:
-            input("\nНажмите Enter, чтобы отправить вкладки без CAPTCHA, или Ctrl-C для выхода: ")
-            for sid, page in list(pages.items()):
-                publish(await submit_one(page, entries[sid], dict(norm_values)))
-            input("Завершите вкладки с CAPTCHA вручную, затем нажмите Enter для закрытия: ")
-
+            input("Завершите проверку вкладок и нажмите Enter для выхода.")
+            for sid, page in pages.items():
+                if entries[sid]["state"] not in flow.FINAL:
+                    publish(await flow.inspect_tab(page, entries[sid]))
         if learn:
             await harvest()
 
@@ -726,120 +880,158 @@ async def open_all(url, values, site_ids=None, headless=False,
     return list(entries.values())
 
 
-def run(url, values, site_ids=None, headless=False, stop_event=None,
-        submit_event=None, on_result=None, learn=True):
-    return asyncio.run(open_all(url, values, site_ids, headless, stop_event,
-                                submit_event, on_result, learn))
+def run(
+    url,
+    values,
+    site_ids=None,
+    headless=False,
+    stop_event=None,
+    commands=None,
+    on_result=None,
+    learn=True,
+    auto_focus=False,
+    demo=False,
+):
+    return asyncio.run(
+        open_all(
+            url,
+            values,
+            site_ids,
+            headless,
+            stop_event,
+            commands,
+            on_result,
+            learn,
+            auto_focus,
+            demo,
+        )
+    )
 
 
 def selftest():
-    # Классификация полей (английские и русские подписи)
-    assert classify({"type": "text", "visible": True, "disabled": False, "filled": False,
-                     "sig": "Enter the phishing URL", "i": 0}) == "url"
-    assert classify({"type": "text", "visible": True, "disabled": False, "filled": False,
-                     "sig": "Ссылка на мошеннический сайт", "i": 0}) == "url"
-    assert classify({"type": "text", "visible": True, "disabled": False, "filled": True,
-                     "sig": "url", "i": 0}) is None
-    assert classify({"type": "text", "visible": True, "disabled": False, "filled": False,
-                     "sig": "captcha code", "i": 0}) is None
-
-    # Выбор категории угрозы
+    assert (
+        classify(
+            {
+                "type": "text",
+                "visible": True,
+                "disabled": False,
+                "filled": False,
+                "sig": "Enter the phishing URL",
+                "i": 0,
+            }
+        )
+        == "url"
+    )
+    assert (
+        classify(
+            {
+                "type": "text",
+                "visible": True,
+                "disabled": False,
+                "filled": True,
+                "sig": "url",
+                "i": 0,
+            }
+        )
+        is None
+    )
+    assert (
+        classify(
+            {
+                "type": "text",
+                "visible": True,
+                "disabled": False,
+                "filled": False,
+                "sig": "captcha code",
+                "i": 0,
+            }
+        )
+        is None
+    )
+    # threat picking: phishing beats generic, negatives never win
     assert best_threat_option(["Select one", "Spam", "Phishing", "Malware"]) == 2
     assert best_threat_option(["Select", "This is NOT phishing", "Fraud"]) == 2
-    assert best_threat_option(["Выберите", "Фишинг", "Спам"]) == 1
     assert best_threat_option(["Blue", "Green"]) is None
     assert best_threat_option(["Select a category", "Malicious Site"]) == 1
-
-    # Выбор бренда в выпадающем списке: если нет «Золотого Яблока», выбирается «Другое» / Other
-    assert best_brand_option(["Select brand", "Apple", "PayPal", "Other"]) == (3, "other")
-    assert best_brand_option(["Выберите бренд", "Банк", "Другое"]) == (2, "other")
-    assert best_brand_option(["Select brand", "Gold Apple", "Other"]) == (1, "exact")
-    assert best_brand_option(["Select brand", "Золотое Яблоко", "Другое"]) == (1, "exact")
-    assert best_brand_option(["Option A", "Option B"]) == (None, None)
-
-    # Автоматическое добавление бренда в комментарий
-    c1 = ensure_brand_in_comment("Фейковый розыгрыш бьюти-бокса")
-    assert BRAND_LABEL in c1, c1
-    c2 = ensure_brand_in_comment(f"Фишинг {BRAND_LABEL}: кража карты")
-    assert c2.count("goldapple.ru") == 1, c2
-
-    # Проверка подтверждений отправки
     assert DONE_RE.search("Thank you for your submission")
     assert DONE_RE.search("Your report has been received")
-    assert DONE_RE.search("Спасибо за обращение! Жалоба успешно принята.")
     assert not DONE_RE.search("Please complete the form below")
-    assert not DONE_RE.search("Terms of Service. Categories submitted by users are reviewed."), \
-        "boilerplate containing 'submitted' must not read as a confirmation"
+    assert not DONE_RE.search(
+        "Terms of Service. Categories submitted by users are reviewed."
+    ), "boilerplate containing 'submitted' must not read as a confirmation"
+    assert brand_option(["Other", "Gold Apple"]) == 1
+    assert choose("brand", ["A", "Другое"]) == 1
+    tg = {
+        "url": "https://www.tegexyy.top/",
+        "domain": "tegexyy.top",
+        "brand": policy.BRAND,
+        "email": "me@example.org",
+        "name": "Оператор",
+        "comment": "Проверка",
+    }
+    wa = dict(tg, url="https://x.shop", domain="x.shop")
+    got = tokenize(f"Fake {policy.BRAND} login at tegexyy.top", tg)
+    assert detokenize(got, wa) == f"Fake {policy.BRAND} login at x.shop"
+    assert tokenize("x" * 130, tg) == "{{typed}}", (
+        "long unrecognised prose must not be stored raw"
+    )
+    assert tokenize("Credential harvesting", tg) == "Credential harvesting", (
+        "short generic answers stay usable"
+    )
 
-    # Перенос обучения между разными фишинговыми доменами под «Золотое Яблоко»
-    ga1 = prepare_values({
-        "url": "https://goldapple-prize.top/gift",
-        "domain": "goldapple-prize.top",
-        "brand": BRAND_LABEL,
-        "email": "drp@example.com",
-        "name": "Аналитик ЗЯ",
-        "comment": f"Фейковый розыгрыш {BRAND_LABEL}",
-    })
-    ga2 = prepare_values({
-        "url": "https://gold-apple-sale.shop/pay",
-        "domain": "gold-apple-sale.shop",
-        "brand": BRAND_LABEL,
-        "email": "drp@example.com",
-        "name": "Аналитик ЗЯ",
-        "comment": f"Фейковая распродажа {BRAND_LABEL}",
-    })
-
-    assert tokenize("https://goldapple-prize.top/gift", ga1) == "{{url}}"
-    got = tokenize(f"Фишинг {BRAND_LABEL} на домене goldapple-prize.top", ga1)
-    assert got == "Фишинг {{brand}} на домене {{domain}}", got
-    out = detokenize(got, ga2)
-    assert out == f"Фишинг {BRAND_LABEL} на домене gold-apple-sale.shop", out
-    assert "goldapple-prize.top" not in out.lower(), "предыдущий фишинговый домен утёк в новую жалобу"
-    assert tokenize("x" * 130, ga1) == "{{typed}}"
-    assert tokenize("Credential harvesting", ga1) == "Credential harvesting"
-
-    assert generalizes_as("Phishing", ga1) == "threat"
-    assert generalizes_as(BRAND_LABEL, ga1) == "brand"
-    assert generalizes_as("goldapple-prize.top", ga1) == "target"
-    assert generalizes_as("Retail", ga1) == "sticky"
-    assert generalizes_as("This is not phishing", ga1) == "sticky"
+    assert generalizes_as("Phishing", tg) == "threat"
+    assert generalizes_as(policy.BRAND, tg) == "brand"
+    assert generalizes_as("tegexyy.top", tg) == "target"
+    assert generalizes_as("Financial services", tg) == "sticky"
+    assert generalizes_as("This is not phishing", tg) == "sticky", (
+        "negatives are never a threat pick"
+    )
 
     import tempfile
+
     global RECIPES_DIR
     keep = RECIPES_DIR
-    tmp_dir = tempfile.mkdtemp()
-    RECIPES_DIR = tmp_dir
+    RECIPES_DIR = tempfile.mkdtemp()
     try:
-        save_recipe("t", [
-            {"act": "fill", "sel": "#u", "value": "https://goldapple-prize.top/gift"},
-            {"act": "fill", "sel": "#c", "value": f"Фишинг {BRAND_LABEL} на goldapple-prize.top"},
-            {"act": "select", "sel": "#cat", "value": "ph", "text": "Phishing"},
-            {"act": "select", "sel": "#brand", "value": "other", "text": BRAND_LABEL},
-            {"act": "check", "sel": "#r1", "checked": True, "text": "Credential phishing"},
-        ], ga1)
+        save_recipe(
+            "t",
+            [
+                {"act": "fill", "sel": "#u", "value": "https://www.tegexyy.top/"},
+                {
+                    "act": "fill",
+                    "sel": "#c",
+                    "value": f"Fake {policy.BRAND} login at tegexyy.top",
+                },
+                {"act": "select", "sel": "#cat", "value": "ph", "text": "Phishing"},
+                {"act": "select", "sel": "#brand", "value": "tg", "text": policy.BRAND},
+                {
+                    "act": "check",
+                    "sel": "#r1",
+                    "checked": True,
+                    "text": "Credential phishing",
+                },
+            ],
+            tg,
+        )
         steps = load_recipe("t")
         by = {x["sel"]: x for x in steps}
         assert by["#u"]["value"] == "{{url}}"
-        assert by["#c"]["value"] == "Фишинг {{brand}} на {{domain}}"
-        assert by["#cat"]["gen"] == "threat"
-        assert by["#brand"]["gen"] == "brand"
+        assert by["#c"]["value"] == "Fake {{brand}} login at {{domain}}"
+        assert by["#cat"]["gen"] == "threat", "threat category must replay verbatim"
+        assert by["#brand"]["gen"] == "brand", (
+            "brand dropdown must be re-picked, not replayed"
+        )
         assert by["#r1"]["gen"] == "threat"
-        blob = json.dumps(steps, ensure_ascii=False).lower()
-        assert "goldapple-prize.top" not in blob, "домен цели не должен хардкодиться в рецепте: " + blob
+        blob = json.dumps(steps).lower()
+        assert "goldapple.ru" not in blob and "tegexyy" not in blob, (
+            "recipe still hard-codes the brand/domain it was learned on: " + blob
+        )
     finally:
         RECIPES_DIR = keep
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-
-    # Блокировка официального домена при попытке открыть формы
-    blocked = False
-    try:
-        run("https://shop.goldapple.ru/catalog", ga1)
-    except fs.OfficialDomainError:
-        blocked = True
-    assert blocked, "automate.run должен блокировать официальные домены «Золотого Яблока»"
-
-    assert expand("https://x/?u={qurl}&d={domain}", "https://www.bad.top/a?b=1") == \
-        "https://x/?u=https%3A%2F%2Fwww.bad.top%2Fa%3Fb%3D1&d=www.bad.top"
+    assert (
+        expand("https://x/?u={qurl}&d={domain}", "https://www.bad.top/a?b=1")
+        == "https://x/?u=https%3A%2F%2Fwww.bad.top%2Fa%3Fb%3D1&d=www.bad.top"
+    )
     print("automate selftest OK")
 
 
