@@ -1,6 +1,6 @@
 {
-  "reporter_email": "you+abuse@example.com",
-  "reporter_name": "Специалист по защите бренда",
+  "reporter_email": "",
+  "reporter_name": "",
   "urlscan_key": "",
   "vt_key": "",
   "smtp_host": "",
@@ -13,14 +13,9 @@
   "monitor_touch": "off",
   "clipboard": "off",
   "notify": "on",
-  "country": "",
-  "identities": [
-    {
-      "email": "you+abuse@example.com",
-      "name": "Специалист по защите бренда",
-      "gmail_index": ""
-    }
-  ],
+  "country": "RU",
+  "identities": [],
+  "active": 0,
   "legit_domains": [
     "goldapple.ru",
     "goldapple.kz",
@@ -29,5 +24,19 @@
     "goldapple.qa",
     "goldapple.ae"
   ],
-  "active": 0
+  "operator": "",
+  "smtp_security": "STARTTLS",
+  "smtp_from": "",
+  "smtp_name": "",
+  "signature": "",
+  "llm_provider": "OpenAI",
+  "llm_url": "https://api.openai.com/v1",
+  "llm_model": "gpt-4o-mini",
+  "llm_key": "",
+  "proxy": "",
+  "imap_host": "",
+  "imap_port": "993",
+  "imap_folder": "Sent",
+  "captcha_queue": "off",
+  "netcraft_api_first": "off"
 }

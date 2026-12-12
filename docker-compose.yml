@@ -7,8 +7,9 @@ services:
     # 127.0.0.1 (docker/for-win issue #14102). Используем привычный проброс
     # порта; сервер слушает 0.0.0.0 через переменную REACTOR_HOST (см. server.py).
     ports:
-      - "8420:8420"
+      - "127.0.0.1:8420:8420"
     environment:
+      REACTOR_NO_OPEN: "1"
       REACTOR_HOST: 0.0.0.0
     volumes:
       # Бинд-монтируем проект в контейнер, чтобы:

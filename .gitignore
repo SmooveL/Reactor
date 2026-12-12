@@ -25,3 +25,4 @@ __MACOSX/
 # Logs / temporary files
 *.log
 *.tmp
+.ruff_cache/

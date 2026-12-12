@@ -1,1187 +1,1872 @@
 <!doctype html>
 <html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Гарпун — защита бренда «Золотое Яблоко»</title>
-<style>
-:root{
-  --bg:#0b1220; --bg2:#0f1a2e; --card:#122036; --card2:#0d1830;
-  --line:#213452; --line2:#1a2a44;
-  --fg:#e8eef7; --dim:#93a4c0; --dim2:#64799a;
-  --primary:#2dd4bf; --primary-d:#14b8a6;
-  --acc:#38bdf8; --amber:#fbbf24; --grn:#34d399; --red:#f87171; --violet:#a78bfa;
-  --shadow:0 6px 20px rgba(0,0,0,.35);
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0}
-body{background:
-  radial-gradient(1200px 500px at 80% -10%, rgba(45,212,191,.10), transparent 60%),
-  radial-gradient(900px 400px at -10% 10%, rgba(56,189,248,.08), transparent 55%),
-  var(--bg);
-  color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  min-height:100vh}
-/* ---------- header ---------- */
-header{padding:18px 26px;border-bottom:1px solid var(--line);
-  background:linear-gradient(180deg, rgba(18,32,54,.7), rgba(11,18,32,.4));
-  display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:20;
-  backdrop-filter:blur(6px)}
-.logo{width:42px;height:42px;border-radius:11px;flex:0 0 auto;
-  background:linear-gradient(135deg,var(--primary),var(--acc));
-  display:flex;align-items:center;justify-content:center;font-size:22px;
-  box-shadow:0 4px 14px rgba(45,212,191,.35)}
-h1{margin:0;font-size:21px;letter-spacing:.2px;
-  background:linear-gradient(90deg,#fff,var(--primary));-webkit-background-clip:text;
-  background-clip:text;-webkit-text-fill-color:transparent}
-.sub{color:var(--dim);font-size:12.5px}
-#freshness{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;
-  color:var(--dim);background:var(--card2);border:1px solid var(--line);
-  padding:5px 11px;border-radius:999px}
-#freshness .dot{width:8px;height:8px;border-radius:50%;background:var(--grn);
-  box-shadow:0 0 8px var(--grn);animation:pulse 2s infinite}
-@keyframes pulse{50%{opacity:.4}}
-/* ---------- nav ---------- */
-nav{display:flex;gap:6px;padding:10px 26px 0;flex-wrap:wrap}
-nav button{background:var(--card2);border:1px solid var(--line);color:var(--dim);
-  padding:9px 16px;border-radius:9px 9px 0 0;cursor:pointer;font-size:13px;font-weight:600;
-  display:flex;align-items:center;gap:7px;transition:.15s}
-nav button:hover{color:var(--fg);border-color:var(--primary)}
-nav button.on{color:#04141a;background:linear-gradient(180deg,var(--primary),var(--primary-d));
-  border-color:var(--primary);box-shadow:0 -2px 12px rgba(45,212,191,.25)}
-nav button .ic{font-size:15px}
-/* ---------- layout ---------- */
-main{padding:22px 26px 60px;max-width:1220px}
-.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
-  border-radius:13px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow);
-  position:relative;overflow-x:auto}
-.card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;
-  border-radius:3px;background:var(--primary);opacity:.7}
-.card.amber::before{background:var(--amber)}
-.card.violet::before{background:var(--violet)}
-.card.red::before{background:var(--red)}
-.card h2{margin:0 0 13px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;
-  color:var(--dim);display:flex;align-items:center;gap:8px}
-.card h2 .ic{font-size:15px}
-label{display:block;font-size:12px;color:var(--dim);margin:11px 0 4px}
-input[type=text],input[type=email],input[type=password],textarea,select{
-  width:100%;background:#0a1322;border:1px solid var(--line);border-radius:8px;
-  color:var(--fg);padding:10px 12px;font:inherit;transition:.15s}
-input:focus,textarea:focus,select:focus{outline:0;border-color:var(--primary);
-  box-shadow:0 0 0 3px rgba(45,212,191,.15)}
-textarea{min-height:72px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.static-field{background:#0a1322;border:1px solid var(--line);border-radius:8px;
-  padding:10px 12px;font-weight:600;color:var(--primary)}
-button.go{background:linear-gradient(135deg,var(--red),#dc2626);color:#fff;border:0;
-  border-radius:9px;padding:12px 22px;font-size:14px;font-weight:700;cursor:pointer;
-  box-shadow:0 4px 14px rgba(248,113,113,.3);transition:.15s}
-button.go:hover{filter:brightness(1.08)}
-button.go:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-button.ghost{background:var(--card2);border:1px solid var(--line);color:var(--fg);
-  border-radius:8px;padding:9px 15px;cursor:pointer;font-size:12.5px;font-weight:600;transition:.15s}
-button.ghost:hover{border-color:var(--primary);color:var(--primary)}
-button.ghost:disabled{opacity:.45;cursor:not-allowed}
-button.teal{background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#04141a;
-  border:0;border-radius:9px;padding:11px 20px;font-size:13.5px;font-weight:700;cursor:pointer;
-  box-shadow:0 4px 14px rgba(45,212,191,.3);transition:.15s}
-button.teal:hover{filter:brightness(1.08)}
-.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
-.sites label{display:flex;gap:8px;align-items:flex-start;margin:0;padding:9px 11px;
-  border:1px solid var(--line);border-radius:8px;color:var(--fg);font-size:12.5px;cursor:pointer;
-  background:#0a1322;transition:.15s}
-.sites label:hover{border-color:var(--primary)}
-.sites .k{font-size:10px;color:var(--dim2);text-transform:uppercase;display:block;margin-top:2px}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th{text-align:left;color:var(--dim);font-weight:600;padding:7px 9px;
-  border-bottom:1px solid var(--line);white-space:nowrap;background:#0c1830}
-td{padding:8px 9px;border-bottom:1px solid var(--line2);vertical-align:top;word-break:break-word}
-tr:hover td{background:rgba(45,212,191,.04)}
-code{background:#0a1322;padding:1px 6px;border-radius:5px;font-size:12px;color:var(--acc);
-  border:1px solid var(--line2)}
-.ok{color:var(--grn)}.bad{color:var(--red)}.warn{color:var(--amber)}.note{color:var(--dim)}
-.kv{display:grid;grid-template-columns:150px 1fr;gap:7px 14px;font-size:12.5px}
-.kv b{color:var(--dim);font-weight:600}
-.banner{border:1px solid rgba(45,212,191,.35);background:linear-gradient(90deg,
-  rgba(45,212,191,.08),transparent);padding:13px 16px;border-radius:11px;
-  font-size:12.5px;margin-bottom:18px;color:var(--fg)}
-.banner b{color:var(--primary)}
-.alert-bad{border:1px solid rgba(248,113,113,.4);background:rgba(248,113,113,.08);
-  padding:11px 14px;border-radius:9px;font-size:12.5px;margin-top:10px;color:#ffc9c4}
-.alert-warn{border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.08);
-  padding:11px 14px;border-radius:9px;font-size:12.5px;margin-top:10px;color:#ffe6a8}
-.hide{display:none}
-.paste{width:100%;min-height:130px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
-.target{border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:9px;
-  background:#0a1322;display:flex;gap:12px;align-items:flex-start;transition:.15s}
-.target:hover{border-color:var(--primary)}
-.target.dupe{opacity:.55}
-.target.blocked{border-color:var(--red);background:#1a0f12}
-.target h3{margin:0 0 5px;font-size:14px;font-weight:600;word-break:break-all;color:var(--fg)}
-.pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;
-  border:1px solid var(--line);color:var(--dim);margin:2px 5px 2px 0;background:#0a1322}
-.pill.b{border-color:var(--acc);color:var(--acc);background:rgba(56,189,248,.08)}
-.pill.w{border-color:var(--amber);color:var(--amber);background:rgba(251,191,36,.08)}
-.pill.r{border-color:var(--red);color:var(--red);background:rgba(248,113,113,.08)}
-.pill.t{border-color:var(--primary);color:var(--primary);background:rgba(45,212,191,.08)}
-.lures{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.step{font-size:11.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--primary);
-  border-top:1px solid var(--line);padding-top:15px;margin:24px 0 12px;font-weight:700;
-  display:flex;align-items:center;gap:8px}
-.step::before{content:"▶";color:var(--primary);font-size:10px}
-kbd{background:#0a1322;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px}
-a{color:var(--acc)}
-details summary{cursor:pointer;color:var(--primary);font-size:12.5px;font-weight:600;margin-bottom:10px}
-.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.progress{height:8px;background:#0a1322;border:1px solid var(--line);border-radius:5px;
-  overflow:hidden;margin-top:10px}
-.progress>div{height:100%;background:linear-gradient(90deg,var(--primary),var(--acc));
-  border-radius:5px;transition:width .4s}
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
-.stat{background:#0a1322;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.stat .n{font-size:22px;font-weight:700;color:var(--primary)}
-.stat .l{font-size:11px;color:var(--dim);margin-top:2px}
-.stat.amber .n{color:var(--amber)}.stat.red .n{color:var(--red)}
-.stat.grn .n{color:var(--grn)}.stat.violet .n{color:var(--violet)}
-.empty{padding:18px;text-align:center;color:var(--dim2);font-size:13px;
-  border:1px dashed var(--line);border-radius:10px}
-</style>
-</head>
-<body>
-
-<header>
-  <div class="logo">🪝</div>
-  <div>
-    <h1>Гарпун</h1>
-    <div class="sub">автоматизация подачи жалоб на фишинговые ресурсы — Золотое Яблоко</div>
-  </div>
-  <span id="freshness"><span class="dot"></span><span id="freshness-text"></span></span>
-</header>
-
-<nav>
-  <button class="on" data-tab="report"><span class="ic">🎯</span> Жалоба</button>
-  <button data-tab="settings"><span class="ic">⚙️</span> Настройки</button>
-  <button data-tab="history"><span class="ic">📜</span> История</button>
-  <button data-tab="explore"><span class="ic">🔍</span> Анализ</button>
-</nav>
-
-<main>
-
-<div class="banner">
-  <b>Безопасность.</b> При заполнении форм вендоров инструмент не открывает сам фишинговый сайт.
-  Браузер запускается в отдельном профиле без ваших рабочих сессий. Ничего не отправляется до нажатия
-  «Отправить все», а формы с CAPTCHA всегда отправляются вручную. Жалобы на официальные домены
-  «Золотого Яблока» блокируются автоматически.
-</div>
-
-<!-- ============ ЖАЛОБА ============ -->
-<section id="tab-report">
-
-  <div class="card" id="livecard">
-    <h2><span class="ic">📡</span> Текущий статус целей</h2>
-    <div class="stat-grid">
-      <div class="stat"><div class="n" id="stat-cases">0</div><div class="l">дел в базе</div></div>
-      <div class="stat grn"><div class="n" id="stat-blocked">0</div><div class="l">заблокировано</div></div>
-      <div class="stat amber"><div class="n" id="stat-live">0</div><div class="l">работает</div></div>
-      <div class="stat red"><div class="n" id="stat-pending">0</div><div class="l">ожидает проверки</div></div>
-    </div>
-    <div id="livebox" class="note">загрузка…</div>
-    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <label style="display:flex;gap:6px;align-items:center;margin:0">
-        <input type="checkbox" id="mon_on" onchange="saveMonitor()"> проверять автоматически</label>
-      <label style="display:flex;gap:6px;align-items:center;margin:0">каждые
-        <input type="text" id="mon_min" value="15" style="width:52px" onchange="saveMonitor()"> мин</label>
-      <label style="display:flex;gap:6px;align-items:center;margin:0" title="Отправляет прямой HTTP-запрос с вашего IP">
-        <input type="checkbox" id="mon_touch" onchange="saveMonitor()"> с прямым запросом страницы</label>
-      <span id="mon_note" class="note"></span>
-    </div>
-  </div>
-
-  <div class="card amber">
-    <h2><span class="ic">✉️</span> Отправка от имени</h2>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <select id="who" style="max-width:400px" onchange="switchIdentity(this.value)"></select>
-      <span id="whonote" class="note"></span>
-    </div>
-  </div>
-
-  <div id="clipchip"></div>
-
-  <div class="step">Шаг 1 — вставьте фишинговое сообщение</div>
-  <div class="card">
-    <h2><span class="ic">📨</span> Разбор текста сообщения</h2>
-    <p class="note">Вставьте SMS, письмо или сообщение из мессенджера. Инструмент извлечёт ссылки — включая
-      <code>hxxps</code>, <code>[.]</code> и <code>(точка)</code> — определит признаки мошенничества,
-      отсеет официальные домены «Золотого Яблока» и отметит уже обработанные сайты.
-      <kbd>Ctrl</kbd>+<kbd>Enter</kbd> для быстрого разбора.</p>
-    <textarea id="msg" class="paste" placeholder="Золотое Яблоко: вы выиграли бьюти-бокс! Срочно подтвердите доставку приза по ссылке: hxxps://gold-apple-prize[.]top/gift"></textarea>
-    <div style="margin-top:11px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button class="teal" id="btn-scan">🔍 Найти ссылки</button>
-      <label style="display:flex;gap:6px;align-items:center;margin:0" title="Раскрываются только известные сервисы сокращения ссылок">
-        <input type="checkbox" id="expand" checked> раскрывать короткие ссылки</label>
-      <label style="display:flex;gap:6px;align-items:center;margin:0"
-        title="Читает буфер обмена пока включено. Сохраняются только извлечённые URL.">
-        <input type="checkbox" id="clipon" onchange="setClipboard(this.checked)"> следить за буфером обмена</label>
-      <label style="display:flex;gap:6px;align-items:center;margin:0">
-        <input type="checkbox" id="notify_on" onchange="saveNotify()"> уведомления на рабочем столе</label>
-      <button class="ghost" onclick="fetch('/api/notify-test',{method:'POST',body:'{}'})">Тест уведомлений</button>
-      <span id="scanmsg" class="note"></span>
-    </div>
-    <div id="targets" style="margin-top:15px"></div>
-  </div>
-
-  <div class="step">Шаг 2 — или укажите одну ссылку</div>
-  <div class="card">
-    <h2><span class="ic">🔗</span> Одиночная цель</h2>
-    <label>Фишинговая ссылка (URL)</label>
-    <input id="url" type="text" placeholder="https://goldapple-prize.top/gift" autocomplete="off"
-           spellcheck="false" oninput="checkSingleUrl()">
-    <div id="url-warn"></div>
-    <div class="row">
-      <div>
-        <label>Атакуемый бренд</label>
-        <div class="static-field" id="target-brand-label">Цель: Золотое Яблоко (goldapple.ru)</div>
-      </div>
-      <div>
-        <label>Описание ресурса для форм и писем (необязательно)</label>
-        <input id="comment" type="text" placeholder="Например: фейковый розыгрыш бьюти-бокса Золотого Яблока со сбором данных карты" oninput="checkSingleUrl()">
-      </div>
-    </div>
-  </div>
-
-  <div class="step">Шаг 3 — куда отправлять жалобы</div>
-  <div class="card violet">
-    <h2><span class="ic">📤</span> Каналы отправки</h2>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="do_apis" checked> API блок-листов (Netcraft, urlscan.io, VirusTotal)</label>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="do_emails" checked> Письма жалоб (регистратор, хостер, APWG)</label>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="do_browser" checked> Открыть формы жалоб вендоров во вкладках браузера</label>
-    <details style="margin-top:13px">
-      <summary>Выбрать площадки вендоров (выбрано: <span id="sitecount">15</span>)</summary>
-      <div style="margin-bottom:9px" class="actions">
-        <button class="ghost" onclick="allSites(true)">Выбрать все</button>
-        <button class="ghost" onclick="allSites(false)">Снять все</button>
-      </div>
-      <div class="sites" id="sites"></div>
-    </details>
-  </div>
-
-  <div class="actions" style="margin-bottom:24px">
-    <button class="ghost" id="btn-preview">👁 Предпросмотр — только разведка, без отправки</button>
-    <button class="go" id="btn-go">🚀 Отправить жалобы</button>
-    <span id="status" class="note"></span>
-  </div>
-
-  <div id="out"></div>
-</section>
-
-<!-- ============ АНАЛИЗ ============ -->
-<section id="tab-explore" class="hide">
-  <div class="card">
-    <h2><span class="ic">🔍</span> Анализ сайта (exploration)</h2>
-    <div class="banner">
-      После разведки инструмент может открыть отправленный на проверку сайт, прочитать его,
-      перебрать активные кнопки и сделать скриншот первой и всех последующих страниц.
-      Запуск явный — это единственный этап, который посещает сайт с вашего (или контейнерного) IP.
-      Всё происходит в disposable-профиле, без отправки и ввода данных; CAPTCHA и submit-кнопки не трогаются.
-    </div>
-    <div class="actions">
-      <input type="text" id="explore-url" placeholder="https://сайт-для-анализа.ru/" style="flex:1;min-width:240px">
-      <button class="teal" id="btn-explore" onclick="startExplore()">Запустить анализ</button>
-      <button class="ghost" onclick="stopExplore()" id="btn-explore-stop">Остановить</button>
-    </div>
-    <div id="explore-status" class="note" style="margin-top:11px">не запущен</div>
-  </div>
-
-  <div class="card amber" style="margin-top:15px">
-    <h2><span class="ic">📸</span> Скриншоты страниц</h2>
-    <div id="explore-shots" class="note">ещё нет скриншотов</div>
-  </div>
-
-  <div class="card" style="margin-top:15px">
-    <h2><span class="ic">🕐</span> Хронология</h2>
-    <div id="explore-pages"></div>
-  </div>
-</section>
-
-<!-- ============ НАСТРОЙКИ ============ -->
-<section id="tab-settings" class="hide">
-  <div class="card">
-    <h2><span class="ic">🔌</span> Состояние интеграций</h2>
-    <div id="wiring">загрузка…</div>
-  </div>
-
-  <div class="card amber">
-    <h2><span class="ic">🌍</span> Страна и локальные каналы</h2>
-    <p class="note">Подключает национальные CERT, регуляторов и локальные формы жалоб для выбранной страны.</p>
-    <label>Страна</label>
-    <select id="c_country" onchange="saveCountry()" style="max-width:300px"></select>
-    <div id="chanlist" style="margin-top:13px"></div>
-  </div>
-
-  <div class="card violet">
-    <h2><span class="ic">👤</span> Почтовые аккаунты для жалоб</h2>
-    <p class="note">Добавьте адреса, с которых подаются жалобы, и переключайтесь между ними на вкладке «Жалоба».
-      Выбранный адрес используется в формах вендоров, в поле <code>From:</code> черновиков и в ссылках Gmail.</p>
-    <p class="note">Ссылка Gmail выбирает ящик по <b>адресу</b> (<code>authuser=</code>), поэтому поле
-      <b>Слот Gmail</b> можно оставить пустым. Указывайте номер слота, только если нужно жёстко закрепить путь
-      <code>/u/N/</code>.</p>
-    <div style="margin:7px 0 13px" class="actions">
-      <button class="ghost" onclick="detectSlots()">Определить слоты из Gmail</button>
-      <span id="detmsg" class="note"></span>
-    </div>
-    <div id="idlist"></div>
-    <div class="row" style="margin-top:14px">
-      <div><label>Добавить адрес</label><input id="new_email" type="email" placeholder="drp-abuse@example.com"></div>
-      <div><label>Имя отправителя</label><input id="new_name" type="text" placeholder="Специалист по защите бренда"></div>
-      <div><label>Слот Gmail (необязательно)</label><input id="new_gi" type="text" placeholder="авто"></div>
-      <div style="display:flex;align-items:flex-end"><button class="ghost" onclick="addIdentity()">Добавить аккаунт</button></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2><span class="ic">🛡️</span> Официальные домены «Золотого Яблока» (защищены от жалоб)</h2>
-    <p class="note">Хранятся в <code>config.json</code> (ключ <code>legit_domains</code>). Жалобы на эти домены и их поддомены блокируются автоматически.</p>
-    <div id="legitlist" class="lures"></div>
-  </div>
-
-  <div class="card amber">
-    <h2><span class="ic">🔑</span> API-ключи — необязательно, доступны бесплатные тарифы</h2>
-    <div class="row">
-      <div><label>Ключ urlscan.io</label><input id="c_urlscan_key" type="password" autocomplete="off"></div>
-      <div><label>Ключ VirusTotal</label><input id="c_vt_key" type="password" autocomplete="off"></div>
-      <div><label>Ключ Google Safe Browsing</label><input id="c_gsb_key" type="password" autocomplete="off"></div>
-    </div>
-    <p class="note">Если ключ не указан, соответствующий сервис пропускается со статусом SKIP. Хранится локально в <code>config.json</code>.</p>
-  </div>
-
-  <div class="card violet">
-    <h2><span class="ic">📧</span> SMTP — необязательно, для автоматической отправки писем</h2>
-    <p class="note">Если поля пустые, инструмент сохранит файлы <code>.eml</code> и ссылки на черновики.
-      Для Gmail требуется пароль приложения, а не основной пароль от аккаунта.</p>
-    <div class="row">
-      <div><label>SMTP-сервер</label><input id="c_smtp_host" type="text" placeholder="smtp.gmail.com"></div>
-      <div><label>Порт</label><input id="c_smtp_port" type="text" placeholder="587"></div>
-      <div><label>Логин</label><input id="c_smtp_user" type="text" autocomplete="off"></div>
-      <div><label>Пароль / пароль приложения</label><input id="c_smtp_pass" type="password" autocomplete="off"></div>
-    </div>
-  </div>
-  <div class="actions">
-    <button class="teal" id="btn-save">💾 Сохранить настройки</button>
-    <span id="savemsg" class="note"></span>
-  </div>
-</section>
-
-<!-- ============ ИСТОРИЯ ============ -->
-<section id="tab-history" class="hide">
-  <div class="card">
-    <h2><span class="ic">📋</span> Обработанные фишинговые ресурсы</h2>
-    <p class="note">По каждому ресурсу ведётся отдельное дело в <code>reports/&lt;хост&gt;/case.json</code>
-      с отметками времени — эти данные нужны для эскалации в ICANN, если регистратор не реагирует более 24 часов.</p>
-    <div id="runs">загрузка…</div>
-  </div>
-
-  <div class="card violet">
-    <h2><span class="ic">🧩</span> Связанные кампании</h2>
-    <p class="note">Ресурсы с признаками одного оператора. Общий Cloudflare не учитывается, так как его использует большинство фишинговых сайтов.</p>
-    <div id="campaigns">загрузка…</div>
-  </div>
-
-  <div class="card amber">
-    <h2><span class="ic">📜</span> Сохранённые рецепты автозаполнения</h2>
-    <p class="note">Шаги, записанные из ваших прошлых сессий на формах вендоров и воспроизводимые повторно.
-      Текст сохраняется в виде токенов, пароли никогда не записываются.</p>
-    <div id="recipes">загрузка…</div>
-  </div>
-</section>
-
-</main>
-
-<script>
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&','<':'<','>':'>','"':'"'}[c]));
-const CFG_KEYS = ['urlscan_key','vt_key','gsb_key','smtp_host','smtp_port','smtp_user','smtp_pass'];
-const GA_MARKERS = [
-  'goldapple','gold-apple','gold_apple','gold apple',
-  'золотое яблоко','золотого яблока','золотому яблоку','золотым яблоком','золотом яблоке',
-  'goldaple','g0ldapple'
-];
-
-let IDS = [], ACTIVE = 0;
-let SITES = [];
-let LEGIT_DOMAINS = ['goldapple.ru','goldapple.kz','goldapple.by','goldapple.sa','goldapple.qa','goldapple.ae'];
-
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['report','settings','history','explore'].forEach(t =>
-    $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab));
-  if (b.dataset.tab === 'history') { loadRuns(); loadRecipes(); loadCampaigns(); }
-  if (b.dataset.tab === 'settings') loadWiring();
-  if (b.dataset.tab === 'explore') pollExplore();
-});
-
-const BUILD = "__BUILD__";
-
-function isLegitUrl(raw) {
-  const s = (raw || '').trim();
-  if (!s) return false;
-  try {
-    const u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s);
-    const host = (u.hostname || '').toLowerCase().replace(/\.+$/, '');
-    if (!host) return false;
-    return LEGIT_DOMAINS.some(d => {
-      const clean = String(d || '').toLowerCase().trim().replace(/\.+$/, '');
-      return clean && (host === clean || host.endsWith('.' + clean));
-    });
-  } catch (e) { return false; }
-}
-
-function looksLikeGoldApple(url, comment) {
-  const hay = ((url || '') + ' ' + (comment || '')).toLowerCase();
-  return GA_MARKERS.some(m => hay.includes(m));
-}
-
-function checkSingleUrl() {
-  const url = ($('#url').value || '').trim();
-  const comment = ($('#comment').value || '').trim();
-  const box = $('#url-warn');
-  if (!url) { box.innerHTML = ''; return; }
-  if (isLegitUrl(url)) {
-    box.innerHTML = `<div class="alert-bad"><b>Заблокировано:</b> это официальный домен «Золотого Яблока». Подача жалоб на официальные домены запрещена.</div>`;
-    return;
-  }
-  if (!looksLikeGoldApple(url, comment)) {
-    box.innerHTML = `<div class="alert-warn"><b>Предупреждение:</b> ссылка и описание не похожи на «Золотое Яблоко». Проверьте ресурс перед отправкой (отправка не заблокирована).</div>`;
-    return;
-  }
-  box.innerHTML = '';
-}
-
-async function boot() {
-  const d = await (await fetch('/api/bootstrap', {cache: 'no-store'})).json();
-  if (d.build && BUILD !== "__BUILD__" && d.build !== BUILD) { location.reload(true); return; }
-  SITES = d.sites;
-  if (d.config && Array.isArray(d.config.legit_domains) && d.config.legit_domains.length) {
-    LEGIT_DOMAINS = d.config.legit_domains;
-  }
-  if (d.target_brand) { $('#target-brand-label').textContent = 'Цель: ' + d.target_brand; }
-  $('#legitlist').innerHTML = LEGIT_DOMAINS.map(dom => `<span class="pill b">${esc(dom)}</span>`).join('');
-  CFG_KEYS.forEach(k => { if ($('#c_' + k)) $('#c_' + k).value = d.config[k] || ''; });
-  if ($('#notify_on')) $('#notify_on').checked = d.config.notify === 'on';
-  renderIdentities(d.config);
-  renderCountry(d);
-  const KIND_SITE = {report: 'форма жалобы', lookup: 'проверка + жалоба'};
-  $('#sites').innerHTML = SITES.map(s => `
-    <label><input type="checkbox" class="site" value="${s.id}" ${s.skip ? '' : 'checked'}>
-      <span>${esc(s.name)}<br><span class="k">${s.skip ? 'недоступно' : (KIND_SITE[s.kind] || s.kind)}</span></span></label>`).join('');
-  document.querySelectorAll('.site').forEach(c => c.onchange = countSites);
-  countSites();
-}
-
-const STATE_LABEL = {
-  suspended: ['ok', 'приостановлен регистратором'],
-  offline: ['warn', 'недоступен — домен ещё зарегистрирован'],
-  down: ['ok', 'снят'],
-  blocked: ['ok', 'заблокирован / предупреждение'],
-  'live-flagged': ['warn', 'работает, но есть в блок-листах'],
-  live: ['bad', 'работает, не заблокирован'],
-  unknown: ['note', 'неизвестно'],
-};
-
-async function liveTick() {
-  try {
-    const d = await (await fetch('/api/monitor-status')).json();
-    $('#mon_on').checked = d.on;
-    $('#mon_touch').checked = d.touch;
-    if (document.activeElement !== $('#mon_min')) $('#mon_min').value = d.minutes;
-    const age = d.cases.length && d.cases[0].takedown && d.cases[0].takedown.checked
-      ? Math.round((Date.now() - new Date(d.cases[0].takedown.checked)) / 1000) : null;
-    $('#freshness-text').textContent = age === null ? 'система запущена'
-      : `онлайн · обновлено ${age < 90 ? 'только что' : Math.round(age/60) + ' мин назад'}`;
-    $('#mon_note').textContent = d.checking ? `проверяется ${d.checking}…`
-      : d.last_sweep ? `последняя проверка: ${new Date(d.last_sweep).toLocaleTimeString()}`
-      : (d.on ? 'ожидается первая проверка' : 'выключено — можно проверять вручную во вкладке «История»');
-
-    let nBlocked=0, nLive=0, nPending=0;
-    d.cases.forEach(c => { const s=(c.takedown||{}).state;
-      if(s==='blocked'||s==='suspended'||s==='down') nBlocked++;
-      else if(s==='live') nLive++;
-      else if(!s) nPending++; });
-    $('#stat-cases').textContent = d.cases.length;
-    $('#stat-blocked').textContent = nBlocked;
-    $('#stat-live').textContent = nLive;
-    $('#stat-pending').textContent = nPending;
-
-    $('#livebox').innerHTML = d.cases.length ? `<table>
-      <tr><th>Ресурс</th><th>Статус</th><th>Подробности</th><th>Проверено</th></tr>` +
-      d.cases.map(c => {
-        const t = c.takedown || {};
-        const lab = STATE_LABEL[t.state] || STATE_LABEL.unknown;
-        return `<tr><td><code>${esc(c.url || c.host)}</code></td>
-          <td class="${lab[0]}">${lab[1]}</td>
-          <td class="note">${esc(t.why || t.note || '—')}</td>
-          <td class="note">${t.checked ? esc(new Date(t.checked).toLocaleTimeString()) : 'никогда'}</td></tr>`;
-      }).join('') + `</table>` : '<div class="empty">Жалоб пока не подавалось.</div>';
-  } catch (e) { $('#livebox').innerHTML = '<span class="note">сервер недоступен</span>'; }
-  setTimeout(liveTick, 10000);
-}
-
-async function saveMonitor() {
-  await fetch('/api/monitor', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({
-      monitor: $('#mon_on').checked ? 'on' : 'off',
-      monitor_minutes: $('#mon_min').value,
-      monitor_touch: $('#mon_touch').checked ? 'on' : 'off',
-    })});
-  $('#mon_note').textContent = '✓ сохранено';
-}
-
-async function loadWiring() {
-  const d = await (await fetch('/api/wiring', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})).json();
-  $('#wiring').innerHTML = `<table><tr><th>Статус</th><th>Компонент</th><th>Что даёт</th><th>Как настроить</th></tr>` +
-    d.items.map(i => `<tr>
-      <td class="${i.ok?'ok':'warn'}">${i.ok ? '✓ готово' : '⚠ не задано'}</td>
-      <td>${esc(i.name)}</td><td class="note">${esc(i.unlocks)}</td>
-      <td class="note">${esc(i.how)}</td></tr>`).join('') + `</table>`;
-}
-
-let COUNTRIES = [];
-
-function renderCountry(d) {
-  COUNTRIES = d.countries || [];
-  const cur = (d.config && d.config.country) || '';
-  $('#c_country').innerHTML = `<option value="">— не выбрано —</option>` +
-    COUNTRIES.map(([code, name]) =>
-      `<option value="${esc(code)}" ${code === cur ? 'selected' : ''}>${esc(name)}</option>`).join('');
-  const KIND = {
-    email: 'автоматически в письмах',
-    form: 'веб-форма — заполняется вручную',
-    hotline: 'горячая линия — телефон',
-  };
-  $('#chanlist').innerHTML = (d.channels && d.channels.length)
-    ? `<table><tr><th>Канал</th><th>Способ</th><th>Когда применять</th><th>Пояснение</th></tr>` +
-      d.channels.map(c => `<tr>
-        <td><b>${esc(c.org)}</b><br>${c.kind === 'form'
-          ? `<a href="${esc(c.target)}" target="_blank" rel="noopener noreferrer">${esc(c.target)}</a>`
-          : `<code>${esc(c.target)}</code>`}
-          <div class="note">проверено: ${esc(c.verified)}</div></td>
-        <td class="note">${esc(KIND[c.kind] || c.kind)}</td>
-        <td class="${(c.when.startsWith('ТОЛЬКО') || c.when.startsWith('ONLY')) ? 'warn' : 'note'}">${esc(c.when)}</td>
-        <td class="note">${esc(c.note)}</td></tr>`).join('') + `</table>`
-    : '<div class="empty">Страна не выбрана — национальные каналы не подключены.</div>';
-}
-
-async function saveCountry() {
-  await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({country: $('#c_country').value})});
-  const d = await (await fetch('/api/bootstrap', {cache:'no-store'})).json();
-  renderCountry(d); loadWiring();
-}
-
-function renderIdentities(cfg) {
-  IDS = cfg.identities || []; ACTIVE = cfg.active || 0;
-  $('#who').innerHTML = IDS.map((i, n) =>
-    `<option value="${n}" ${n === ACTIVE ? 'selected' : ''}>${esc(i.email)}${i.gmail_index === '' ? '' : ` — слот /u/${i.gmail_index}/`}</option>`).join('');
-  const smtpUser = cfg.smtp_user || '';
-  $('#whonote').innerHTML = (smtpUser && smtpUser !== cfg.reporter_email)
-    ? `<span class="warn">В SMTP указан логин ${esc(smtpUser)} — он не совпадает с этим адресом From:. Используйте ссылки открытия черновика.</span>`
-    : 'Используется для форм вендоров, поля From: в черновиках и ссылок Gmail.';
-  const list = $('#idlist');
-  if (list) list.innerHTML = `<table><tr><th>Адрес</th><th>Имя</th><th>Слот Gmail</th><th>Статус</th><th></th></tr>` +
-    IDS.map((i, n) => `<tr>
-      <td><code>${esc(i.email)}</code></td><td class="note">${esc(i.name)}</td>
-      <td><input type="text" value="${i.gmail_index === '' ? '' : i.gmail_index}" placeholder="авто"
-            style="width:66px" onchange="setSlot(${n}, this.value)">
-          ${i.gmail_index === '' ? '<span class="ok note"> по адресу</span>'
-                                 : '<span class="warn note"> закреплён</span>'}</td>
-      <td>${n === ACTIVE ? '<span class="ok">✓ активен</span>' : `<button class="ghost" onclick="switchIdentity(${n})">Выбрать</button>`}</td>
-      <td>${IDS.length > 1 ? `<button class="ghost" onclick="removeIdentity(${n})">Удалить</button>` : ''}</td>
-    </tr>`).join('') + `</table>`;
-}
-
-async function detectSlots() {
-  const msg = $('#detmsg');
-  const r = await fetch('/api/detect-slots', {method:'POST', body:'{}'});
-  const d0 = await r.json();
-  if (d0.error) { msg.innerHTML = `<span class="bad">${esc(d0.error)}</span>`; return; }
-  msg.innerHTML = 'открывается окно браузера — при необходимости войдите в свои аккаунты Google';
-  const tick = async () => {
-    const d = await (await fetch('/api/detect-status')).json();
-    if (d.error) { msg.innerHTML = `<span class="bad">${esc(d.error)}</span>`; return; }
-    msg.textContent = d.status || '';
-    if (d.running) { setTimeout(tick, 1500); return; }
-    renderIdentities(d.config);
-    msg.innerHTML = d.result.length
-      ? `<span class="ok">${d.result.map(x => `/u/${x.index}/ = ${esc(x.email)}`).join(' · ')}</span>
-         <span class="note">— при ошибке просто исправьте номер вручную</span>`
-      : `<span class="warn">${esc(d.status)}</span>`;
-  };
-  setTimeout(tick, 1500);
-}
-
-async function pushIdentities(active) {
-  const r = await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({identities: IDS, active: active === undefined ? ACTIVE : active})});
-  renderIdentities((await r.json()).config);
-}
-async function switchIdentity(n) { await pushIdentities(parseInt(n, 10)); }
-async function setSlot(n, v) {
-  IDS[n].gmail_index = /^\d+$/.test(v.trim()) ? parseInt(v, 10) : '';
-  await pushIdentities();
-}
-async function removeIdentity(n) {
-  if (!confirm('Удалить аккаунт ' + IDS[n].email + '?')) return;
-  IDS.splice(n, 1);
-  await pushIdentities(Math.min(ACTIVE, IDS.length - 1));
-}
-async function addIdentity() {
-  const email = $('#new_email').value.trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { alert('Введите корректный e-mail'); return; }
-  IDS.push({
-    email,
-    name: $('#new_name').value.trim() || 'Специалист по защите бренда',
-    gmail_index: /^\d+$/.test($('#new_gi').value.trim()) ? parseInt($('#new_gi').value, 10) : '',
-  });
-  $('#new_email').value = $('#new_name').value = $('#new_gi').value = '';
-  await pushIdentities(IDS.length - 1);
-}
-
-function allSites(v){ document.querySelectorAll('.site').forEach(c => c.checked = v); countSites(); }
-function countSites(){ $('#sitecount').textContent = document.querySelectorAll('.site:checked').length; }
-
-function cfgFromForm(){ const o = {}; CFG_KEYS.forEach(k => { if ($('#c_'+k)) o[k] = $('#c_'+k).value; }); return o; }
-
-$('#btn-save').onclick = async () => {
-  await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(cfgFromForm())});
-  $('#savemsg').textContent = '✓ сохранено в ' + new Date().toLocaleTimeString();
-  const r = await (await fetch('/api/bootstrap')).json();
-  renderIdentities(r.config);
-  loadWiring();
-};
-
-let TARGETS = [];
-
-$('#btn-scan').onclick = scanMessage;
-$('#msg').addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') scanMessage();
-});
-
-async function scanMessage() {
-  const text = $('#msg').value.trim();
-  if (!text) { alert('Сначала вставьте текст сообщения'); return; }
-  $('#scanmsg').textContent = 'разбор…';
-  const d = await (await fetch('/api/intake', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({text, expand: $('#expand').checked})})).json();
-  TARGETS = d.targets;
-  $('#scanmsg').textContent = d.summary;
-  const lures = (d.lures || []).map(l => `<span class="pill w">${esc(l)}</span>`).join('');
-  if (!TARGETS.length) {
-    $('#targets').innerHTML = `<div class="empty">Ссылки не найдены. Вставьте исходный текст сообщения —
-      при пересылке ссылки иногда обрезаются.</div>${lures ? '<div class="lures">' + lures + '</div>' : ''}`;
-    return;
-  }
-  $('#targets').innerHTML = (lures ? `<div class="lures" style="margin-bottom:13px">${lures}</div>` : '') +
-    TARGETS.map((t, i) => {
-      const blocked = !!t.is_legit;
-      const checked = !blocked && !t.already_reported;
-      return `<div class="target ${blocked ? 'blocked' : (t.already_reported ? 'dupe' : '')}">
-        <input type="checkbox" class="tgt" value="${i}" ${checked ? 'checked' : ''} ${blocked ? 'disabled' : ''} style="margin-top:3px">
-        <div style="flex:1">
-          <h3>${esc(t.url)}</h3>
-          <div>
-            ${blocked
-              ? '<span class="pill r">официальный домен — заблокировано</span>'
-              : '<span class="pill t">Золотое Яблоко</span>'}
-            <span class="pill">${esc(t.domain)}</span>
-            ${t.already_reported ? '<span class="pill w">уже отправлялось</span>' : ''}
-            ${t.original ? `<span class="pill">было: ${esc(t.original)}</span>` : ''}
-          </div>
-          ${t.warning ? `<div class="${blocked ? 'bad' : 'warn'}" style="font-size:12px;margin-top:6px">${esc(t.warning)}</div>` : ''}
-          ${t.note ? `<div class="note" style="margin-top:4px">${esc(t.note)}</div>` : ''}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Reactor · Защита бренда</title>
+    <style>
+      :root {
+        --ink: #202425;
+        --sub: #62686a;
+        --line: #dfe2df;
+        --lime: #d2fb72;
+        --pale: #f5f7f4;
+        --green: #33622f;
+        --warn: #86500e;
+        font:
+          14px/1.48 Arial,
+          sans-serif;
+        color: var(--ink);
+        background: #f3f5f3;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      .wrap {
+        width: min(1200px, 94%);
+        margin: auto;
+      }
+      header {
+        background: #191e20;
+        color: white;
+      }
+      .row,
+      nav,
+      .logo,
+      .top,
+      .spread,
+      .actions,
+      summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .spread,
+      summary {
+        justify-content: space-between;
+      }
+      .top {
+        height: 70px;
+        gap: 50px;
+        flex-wrap: nowrap;
+      }
+      .logo {
+        font-size: 23px;
+        font-weight: 700;
+        letter-spacing: -0.9px;
+        gap: 9px;
+      }
+      nav {
+        height: 100%;
+        gap: 24px;
+      }
+      nav button {
+        height: 100%;
+        border-radius: 0;
+        border: none;
+        border-bottom: 3px solid transparent;
+        background: none;
+        padding: 3px 4px 0;
+        color: #bfc4c4;
+      }
+      nav button.on,
+      nav button:hover {
+        color: white;
+        background: none;
+        border-color: var(--lime);
+      }
+      .brand {
+        margin-left: auto;
+        border: 1px solid #41494b;
+        border-radius: 24px;
+        padding: 7px 16px;
+        color: #e5eae6;
+        font-size: 13px;
+      }
+      .brand:before,
+      .dot:before {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--lime);
+        margin-right: 8px;
+        vertical-align: 2px;
+      }
+      h1 {
+        font-size: 30px;
+        letter-spacing: -1px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 19px;
+        letter-spacing: -0.4px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      .heading {
+        margin: 30px 0 22px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(295px, 31%) 1fr;
+        gap: 22px;
+        align-items: start;
+      }
+      .stack {
+        display: grid;
+        gap: 18px;
+        align-content: start;
+      }
+      .card,
+      dialog {
+        padding: 23px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        box-shadow: 0 2px 3px #23252204;
+        overflow-wrap: anywhere;
+      }
+      .card > .spread:first-child,
+      .card > h2:first-child {
+        margin-bottom: 17px;
+      }
+      .num {
+        display: inline-grid;
+        place-items: center;
+        font: 600 13px Arial;
+        background: #eff2ef;
+        border-radius: 8px;
+        margin-right: 9px;
+        width: 32px;
+        height: 32px;
+        vertical-align: 2px;
+      }
+      .activeStep .num {
+        background: var(--lime);
+      }
+      small,
+      .sub,
+      footer {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      p + p {
+        margin-top: 8px;
+      }
+      button,
+      .btn {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.32;
+        padding: 10px 15px;
+        border: 1px solid #d6dbd7;
+        background: #fff;
+        border-radius: 9px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.14s;
+      }
+      button:hover,
+      .btn:hover {
+        background: #f1f4ef;
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      .primary {
+        background: var(--lime);
+        border-color: var(--lime);
+        color: #1a2719;
+      }
+      .primary:hover {
+        background: #c3ee5d;
+      }
+      .dark {
+        background: var(--ink);
+        color: white;
+        border-color: var(--ink);
+      }
+      .dark:hover {
+        background: #343d3f;
+      }
+      .small,
+      .link {
+        font-size: 13px;
+        padding: 7px 10px;
+      }
+      .link {
+        border: 0;
+        background: none;
+        color: #38612c;
+        padding: 5px 0;
+      }
+      a {
+        color: #315c33;
+        text-underline-offset: 3px;
+      }
+      a.btn {
+        color: var(--ink);
+      }
+      input:not([type="checkbox"]):not([type="radio"]),
+      textarea,
+      select {
+        display: block;
+        background: white;
+        width: 100%;
+        border: 1px solid #d3d9d6;
+        border-radius: 9px;
+        padding: 11px 12px;
+        outline: none;
+        font-size: 14px;
+        font-weight: 400;
+      }
+      textarea {
+        resize: vertical;
+        line-height: 1.55;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus,
+      button:focus-visible {
+        outline: 2px solid #88af54;
+        outline-offset: 1px;
+      }
+      input[type="checkbox"] {
+        accent-color: #395b2a;
+        width: 17px;
+        height: 17px;
+        margin: 1px 0;
+        flex: none;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      label > input,
+      label > select,
+      label > textarea {
+        margin-top: 6px;
+      }
+      .check {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        font-size: 14px;
+        font-weight: 400;
+        cursor: pointer;
+      }
+      .field {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+      }
+      .field > input,
+      .field > select {
+        flex: 1;
+      }
+      .field > button {
+        flex: none;
+      }
+      .gap {
+        margin-top: 15px;
+      }
+      .wide {
+        width: 100%;
+      }
+      .line {
+        border-top: 1px solid var(--line);
+        margin-top: 19px;
+        padding-top: 17px;
+      }
+      .pill,
+      .tag {
+        display: inline-flex;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        align-items: center;
+        padding: 5px 10px;
+        background: #edf2ec;
+        color: #546355;
+      }
+      .good {
+        background: #e6f6df;
+        color: var(--green);
+      }
+      .wait {
+        color: #76531b;
+        background: #fdf1d9;
+      }
+      .bad {
+        color: #993728;
+        background: #fce6df;
+      }
+      .good.dot:before {
+        background: #59a148;
+      }
+      .warn,
+      .notice {
+        padding: 12px 15px;
+        border-radius: 10px;
+        color: var(--warn);
+        background: #fff5de;
+        font-size: 13px;
+        margin: 12px 0;
+      }
+      .notice {
+        background: var(--pale);
+        color: #515d54;
+      }
+      .queue {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .target {
+        text-align: left;
+        display: block;
+        padding: 12px;
+        width: 100%;
+      }
+      .target.active {
+        background: #f1fadc;
+        border-color: #a5c572;
+      }
+      .target small {
+        display: block;
+        font-weight: 400;
+        margin-top: 4px;
+      }
+      .tags {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .resultTop {
+        padding: 15px 0 12px;
+      }
+      .resultTop h3 {
+        font-size: 19px;
+      }
+      .switch {
+        display: flex;
+        background: #eff2ef;
+        border-radius: 9px;
+        padding: 3px;
+      }
+      .switch button {
+        border: none;
+        font-size: 12px;
+        background: transparent;
+        padding: 6px 12px;
+        border-radius: 6px;
+        color: #546054;
+      }
+      .switch button.sel {
+        background: white;
+        color: #192519;
+        box-shadow: 0 1px 4px #19251919;
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 14px 0;
+      }
+      .gallery button {
+        display: block;
+        background: #f3f5f3;
+        border-radius: 10px;
+        overflow: hidden;
+        padding: 0;
+        text-align: left;
+      }
+      .gallery img {
+        display: block;
+        width: 100%;
+        height: 128px;
+        object-fit: contain;
+        background: #e9ece9;
+      }
+      .gallery span {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 11px;
+        font-size: 12px;
+      }
+      .gallery span:after {
+        content: "+";
+      }
+      details {
+        padding: 13px 0;
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        justify-content: flex-start;
+        list-style: none;
+      }
+      summary:after {
+        content: "＋";
+        margin-left: auto;
+        color: #637069;
+      }
+      details[open] > summary:after {
+        content: "−";
+      }
+      details > div {
+        margin-top: 11px;
+      }
+      .channel {
+        padding: 15px;
+        background: var(--pale);
+        border-radius: 11px;
+        margin: 9px 0;
+      }
+      .channel p {
+        margin-top: 5px;
+      }
+      .copy {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        padding: 9px 0;
+      }
+      .copy div {
+        max-height: 75px;
+        overflow: auto;
+        white-space: pre-line;
+        font-size: 13px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+      .span {
+        grid-column: 1/-1;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 14px/1.5 Arial;
+        background: var(--pale);
+        padding: 15px;
+        border-radius: 10px;
+      }
+      #toast {
+        position: fixed;
+        z-index: 99;
+        bottom: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 13px 20px;
+        background: #202425;
+        color: white;
+        box-shadow: 0 4px 14px #1112;
+        border-radius: 12px;
+        max-width: 90%;
+      }
+      dialog {
+        margin: auto;
+        max-width: min(960px, 94%);
+        max-height: 92vh;
+      }
+      dialog::backdrop {
+        background: #101813a8;
+      }
+      dialog img {
+        max-height: 75vh;
+        display: block;
+        max-width: 100%;
+        margin: 12px auto 0;
+      }
+      footer {
+        padding: 22px 0 38px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .historyRow {
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1.5fr 1.4fr 1fr 0.9fr 1fr auto;
+        gap: 12px;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .historyRow:last-child {
+        border: none;
+      }
+      .historyRow small {
+        display: block;
+      }
+      .muted {
+        color: var(--sub);
+        font-weight: 400;
+      }
+      .formStats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 14px 0;
+      }
+      .formStats div {
+        background: var(--pale);
+        border-radius: 10px;
+        padding: 13px;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .formStats b {
+        display: block;
+        font-size: 22px;
+        color: var(--ink);
+      }
+      .formRow {
+        padding: 15px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        margin-top: 12px;
+      }
+      .formRow p {
+        margin-top: 6px;
+      }
+      .formRow.needsHuman {
+        background: #fffaf0;
+        border-color: #e7d4af;
+      }
+      #live {
+        scroll-margin-top: 22px;
+      }
+      @media (max-width: 880px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .top {
+          gap: 20px;
+        }
+        nav {
+          gap: 8px;
+        }
+        .brand {
+          display: none;
+        }
+        .historyRow {
+          grid-template-columns: 1fr 1fr 1fr;
+        }
+        .historyRow.sub {
+          display: none;
+        }
+      }
+      @media (max-width: 550px) {
+        .top {
+          height: auto;
+          display: block;
+          padding-top: 14px;
+        }
+        nav {
+          height: 52px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        .heading {
+          margin: 20px 0;
+        }
+        .card {
+          padding: 16px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .gallery {
+          gap: 6px;
+        }
+        .gallery img {
+          height: 90px;
+        }
+        .gallery span {
+          padding: 6px;
+          font-size: 11px;
+        }
+        .gallery span:after {
+          display: none;
+        }
+        .historyRow {
+          grid-template-columns: 1fr 1fr;
+        }
+        .row {
+          gap: 8px;
+        }
+        .field {
+          flex-wrap: wrap;
+        }
+        .field > input {
+          flex-basis: 160px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="logo">
+          <svg
+            width="35"
+            height="35"
+            viewBox="-20 -20 40 40"
+            aria-hidden="true"
+          >
+            <g fill="none" stroke="#d2fb72" stroke-width="2.3">
+              <ellipse rx="18" ry="7" transform="rotate(45)" />
+              <ellipse rx="18" ry="7" transform="rotate(-45)" />
+            </g>
+            <circle r="3.5" fill="#d2fb72" /></svg
+          >Reactor
         </div>
-        <button class="ghost" ${blocked ? 'disabled' : ''} onclick="useTarget(${i})">В шаг 2</button>
-      </div>`;
-    }).join('') +
-    `<div style="margin-top:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button class="go" onclick="reportChecked()">🚀 Отправить все отмеченные</button>
-      <span class="note">API блок-листов и черновики писем для каждой ссылки. Формы вендоров открываются по одной — нажмите «В шаг 2».</span>
-    </div>
-    <div id="batchout"></div>`;
-}
-
-function useTarget(i) {
-  const t = TARGETS[i];
-  if (!t || t.is_legit) return;
-  $('#url').value = t.url;
-  checkSingleUrl();
-  $('#url').scrollIntoView({behavior:'smooth', block:'center'});
-  $('#url').focus();
-}
-
-async function reportChecked() {
-  const picks = [...document.querySelectorAll('.tgt:checked')]
-    .map(c => TARGETS[+c.value])
-    .filter(p => p && !p.is_legit);
-  if (!picks.length) { alert('Не выбрано ни одной допустимой ссылки'); return; }
-  if (!confirm(`Отправить реальные жалобы по ${picks.length} ссылкам?\n\n` +
-      picks.map(p => p.url).join('\n') + '\n\nОтправленные жалобы нельзя отозвать.')) return;
-  const box = $('#batchout');
-  box.innerHTML = '<p class="note">отправка…</p>';
-  const d = await (await fetch('/api/report-batch', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({targets: picks.map(p => ({url: p.url}))})})).json();
-  box.innerHTML = `<div class="card" style="background:#0a1322;margin-top:13px">
-    <h2>Результат пакетной обработки</h2>
-    <table><tr><th>Ресурс</th><th>Регистратор</th><th>Блок-листы</th><th>Черновики писем</th></tr>` +
-    d.results.map(r => r.error
-      ? `<tr><td><code>${esc(r.url)}</code></td><td colspan="3" class="bad">${esc(r.error)}</td></tr>`
-      : `<tr><td><code>${esc(r.host)}</code>${r.cloudflare ? ' <span class="pill w">Cloudflare</span>' : ''}</td>
-           <td class="note">${esc(r.registrar || '—')}</td>
-           <td class="note">${esc(r.apis.filter(a=>a.status==='OK').map(a=>a.name).join(', ') || 'нет')}</td>
-           <td class="note">создано: ${r.emails.length}</td></tr>`).join('') +
-    `</table><p class="note">Откройте черновики во вкладке «История» или перенесите ссылку в шаг 2, чтобы открыть формы вендоров.</p></div>`;
-  liveTick();
-}
-
-async function go(submit) {
-  const url = $('#url').value.trim();
-  if (!/^https?:\/\//i.test(url)) { alert('Ссылка должна начинаться с http:// или https://'); return; }
-  if (isLegitUrl(url)) {
-    checkSingleUrl();
-    alert('Отправка заблокирована: указанный адрес принадлежит официальному домену «Золотого Яблока».');
-    return;
-  }
-  if (submit && !confirm('Отправить реальные жалобы на ресурс:\n\n' + url +
-      '\n\nЖалобы уйдут сторонним сервисам и не могут быть отозваны. Продолжить?')) return;
-  $('#btn-go').disabled = $('#btn-preview').disabled = true;
-  $('#status').textContent = submit ? 'отправка жалоб…' : 'сбор данных…';
-  try {
-    const r = await fetch('/api/report', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({
-        url, submit, comment: $('#comment').value,
-        do_apis: $('#do_apis').checked, do_emails: $('#do_emails').checked,
-        do_browser: $('#do_browser').checked, config: cfgFromForm(),
-        site_ids: [...document.querySelectorAll('.site:checked')].map(c => c.value),
-      })});
-    const d = await r.json();
-    if (d.error) { $('#out').innerHTML = `<div class="card red">${esc(d.error)}</div>`; }
-    else { render(d); if (d.browser && d.browser.started) pollBrowser(); }
-    $('#status').textContent = submit ? '✓ готово' : '✓ предпросмотр — ничего не отправлено';
-  } catch (e) { $('#status').textContent = 'ошибка: ' + e; }
-  $('#btn-go').disabled = $('#btn-preview').disabled = false;
-}
-$('#btn-go').onclick = () => go(true);
-$('#btn-preview').onclick = () => go(false);
-
-function render(d) {
-  const i = d.recon, fresh = i.created && i.created.slice(0,4) >= '2024';
-  let h = '';
-  if (d.warning) { h += `<div class="alert-warn" style="margin-bottom:16px">${esc(d.warning)}</div>`; }
-  h += `<div class="card"><h2><span class="ic">🕵️</span> Данные разведки</h2><div class="kv">
-    <b>Цель</b><span>${esc(i.brand_label || 'Золотое Яблоко (goldapple.ru)')}</span>
-    <b>Домен</b><span><code>${esc(i.domain)}</code></span>
-    <b>Зарегистрирован</b><span>${esc(i.created||'неизвестно')} ${fresh?'<span class="warn">— свежий домен, сильный признак фишинга</span>':''}</span>
-    <b>Регистратор</b><span>${esc(i.registrar||'неизвестно')}</span>
-    <b>IP-адреса</b><span>${esc((i.ips||[]).join(', ')||'—')}</span>
-    <b>NS-серверы</b><span>${esc((i.ns||[]).join(', ')||'—')}</span>
-    <b>Сеть</b><span>${esc(i.network||'неизвестно')}${i.cloudflare?' <span class="warn">(сайт за Cloudflare — отправьте жалобу в Cloudflare в первую очередь)</span>':''}</span>
-    <b>Abuse-контакты</b><span>${esc([...(i.registrar_abuse||[]),...(i.ip_abuse||[])].join(', ')||'не найдены')}</span>
-  </div></div>`;
-
-  h += `<div class="actions" style="margin-bottom:16px">
-    <button class="teal" onclick="startExploreFor('${esc(d.url || i.url)}')">
-      🔍 Открыть сайт для анализа и скриншотов</button>
-    <span class="note">этап exploration: сайт будет открыт, пройдены активные кнопки, сделаны скриншоты всех страниц</span>
-  </div>`;
-
-  if (d.apis.length) h += `<div class="card amber"><h2><span class="ic">🛡️</span> API блок-листов</h2><table>
-    <tr><th>Сервис</th><th>Результат</th><th>Ответ</th></tr>` + d.apis.map(a =>
-    `<tr><td>${esc(a.name)}</td><td class="${a.status==='OK'?'ok':(a.status==='SKIP'||a.status.startsWith('предпросмотр'))?'warn':'bad'}">${esc(a.status)}</td>
-     <td class="note">${esc((a.detail||'').slice(0,180))}</td></tr>`).join('') + `</table></div>`;
-
-  if (d.emails.length) h += `<div class="card violet"><h2><span class="ic">✉️</span> Письма жалоб</h2>
-    <p class="note">Зарубежным регистраторам и хостерам письма сформированы на английском. Нажмите на ссылку, чтобы открыть готовый черновик в почтовом клиенте, либо отправьте через настроенный SMTP.</p>
-    <div class="actions" style="margin-bottom:11px">
-      <button class="ghost" onclick='openAllGmail(${JSON.stringify(d.emails.map(e=>e.gmail))})'>
-        Открыть все (${d.emails.length}) в Gmail</button>
-      <button class="ghost" onclick='openAllMail(${JSON.stringify(d.emails.map(e=>e.mailto))})'>
-        Открыть все (${d.emails.length}) в почтовом клиенте</button>
-    </div>
-    <table><tr><th>Кому</th><th>Получатель</th><th>Статус</th><th>Открыть</th><th>Файл .eml</th></tr>` + d.emails.map(e =>
-    `<tr><td><code>${esc(e.to)}</code></td><td>${esc(e.label)}</td>
-     <td class="${String(e.status).startsWith('FAIL')?'bad':e.status==='SENT'?'ok':'note'}">${esc(e.status || '—')}</td>
-     <td><a href="${esc(e.mailto)}">Почта</a> · <a href="${esc(e.gmail)}" target="_blank" rel="noopener noreferrer">Gmail</a></td>
-     <td class="note">${esc(e.file)}</td></tr>`).join('') + `</table></div>`;
-
-  h += `<div id="browserbox"></div>`;
-  h += `<div class="card"><h2><span class="ic">📝</span> Ручные веб-формы</h2><table>` + d.manual.map(m =>
-    `<tr><td>${esc(m[0])}</td><td><a href="${esc(m[1])}" target="_blank" rel="noopener noreferrer">открыть</a></td></tr>`
-    ).join('') + `</table></div>`;
-  $('#out').innerHTML = h;
-}
-
-async function pollBrowser() {
-  const box = $('#browserbox');
-  const tick = async () => {
-    const d = await (await fetch('/api/browser-status')).json();
-    const rows = d.tabs.map(t => {
-      const cls = t.submitted ? 'ok' : String(t.status || '').startsWith('FAIL') ? 'bad'
-                : t.captcha ? 'warn' : 'ok';
-      const gate = t.verified ? '<span class="ok">✓ confirmed</span>'
-                 : t.submitted ? '<span class="warn">проверьте вкладку</span>'
-                 : t.captcha ? '<span class="warn">CAPTCHA — вручную</span>'
-                 : t.can_autosubmit ? '<span class="ok">✓ готово</span>'
-                 : '<span class="warn">вручную</span>';
-      const learned = t.learned ? `<span class="ok">записано: ${t.learned}</span>`
-                    : t.recipe_steps ? `<span class="note">рецепт: ${t.recipe_steps}</span>` : '';
-      return `<tr><td>${esc(t.name)}</td><td>${gate}</td>
-        <td class="${cls}">${esc(t.status)}${t.stage > 1 ? ` <span class="note">(шаг ${t.stage})</span>` : ''}</td>
-        <td class="note">${esc((t.picked||[]).join('; ')) || '—'}</td>
-        <td>${learned}</td>
-        <td class="${(t.flags||[]).length ? 'warn' : 'note'}">${esc((t.flags||[]).join('; ')) || '—'}</td>
-        <td class="note">${esc(t.note)}</td></tr>`;
-    }).join('');
-    box.innerHTML = `<div class="card">
-      <h2><span class="ic">🌐</span> Вкладки вендоров ${d.open ? '— открыты' : '— закрыты'}</h2>
-      <p class="note">Проверьте таблицу. Кнопка <b>Отправить все</b> нажимает отправку во всех вкладках без CAPTCHA.
-        Вкладки с CAPTCHA пройдите вручную в открытом браузере — ваши действия запомнятся для следующих запусков.</p>
-      <table><tr><th>Площадка</th><th>Режим</th><th>Статус</th><th>Выбрано</th>
-        <th>Рецепт</th><th>Проверить</th><th>Что сделать вручную</th></tr>${rows}</table>
-      ${d.open ? `<div class="actions" style="margin-top:13px">
-        <button class="go" onclick="submitAll()">🚀 Отправить все (готово: ${d.ready})</button>
-        <button class="ghost" onclick="closeBrowser()">Готово — закрыть браузер</button>
-      </div>` : ''}
-    </div>`;
-    if (d.open) setTimeout(tick, 1500);
-  };
-  tick();
-}
-async function startExplore() {
-  const url = $('#explore-url').value.trim();
-  if (!/^https?:\/\//i.test(url)) { alert('Ссылка должна начинаться с http:// или https://'); return; }
-  if (!confirm('Открыть сайт и пройти по активным кнопкам?\n\n' + url +
-      '\n\nЭтот этап посещает сайт и делает скриншоты. Никаких данных не вводится и не отправляется.')) return;
-  await doStartExplore(url);
-}
-async function startExploreFor(url) {
-  if (!confirm('Открыть сайт и пройти по активным кнопкам?\n\n' + url +
-      '\n\nЭтот этап посещает сайт и делает скриншоты. Никаких данных не вводится и не отправляется.')) return;
-  $('#explore-url').value = url;
-  await doStartExplore(url);
-}
-async function doStartExplore(url) {
-  $('#btn-explore').disabled = true;
-  try {
-    const d = await (await fetch('/api/explore', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({url})})).json();
-    if (d.error) { alert(d.error); $('#btn-explore').disabled = false; return; }
-    pollExplore();
-  } catch (e) { alert('ошибка: ' + e); $('#btn-explore').disabled = false; }
-}
-async function stopExplore() {
-  await fetch('/api/explore-stop', {method:'POST', body:'{}'});
-}
-async function pollExplore() {
-  const tick = async () => {
-    const d = await (await fetch('/api/explore-status')).json();
-    $('#explore-status').innerHTML = d.running
-      ? `<span class="note">${esc(d.stage)} — страниц ${d.pages_done}/${d.max_pages}</span>`
-      : (d.error ? `<span class="bad">${esc(d.error)}</span>`
-                : (d.done ? `<span class="ok">✓ завершено: страниц ${d.pages_done}</span>` : '<span class="note">не запущен</span>'));
-    const prog = `<div class="progress"><div style="width:${Math.min(100, (d.pages_done / (d.max_pages || 1)) * 100)}%"></div></div>`;
-    $('#explore-status').innerHTML += prog;
-    const shots = (d.shots || []).map(s =>
-      `<div style="text-align:center;margin:10px;display:inline-block;vertical-align:top">
-        <div class="note">№${s.index}</div>
-        <img src="/api/explore-shot?host=${encodeURIComponent(d.host || '')}&file=${encodeURIComponent(s.shot.split('/').pop())}"
-             style="max-width:220px;border:1px solid var(--line);border-radius:8px">
-        <div class="note" style="max-width:220px;word-break:break-all">${esc(s.url)}</div>
-      </div>`).join('');
-    $('#explore-shots').innerHTML = shots || '<div class="empty">ещё нет скриншотов</div>';
-    const pages = (d.shots || []).map(s =>
-      `<div class="note" style="margin:4px 0">№${s.index} · <code>${esc(s.url)}</code> · ${esc(s.title || '')}</div>`).join('');
-    $('#explore-pages').innerHTML = pages || '<div class="empty">хронология пуста</div>';
-    if (d.running) setTimeout(tick, 1500); else $('#btn-explore').disabled = false;
-  };
-  tick();
-}
-
-async function submitAll() {
-  if (!confirm('Отправить все вкладки без CAPTCHA сейчас?\n\nЭто реальные жалобы, их нельзя отозвать.')) return;
-  await fetch('/api/submit-all', {method:'POST', body:'{}'});
-}
-function openAllGmail(links) {
-  links.forEach((u, i) => setTimeout(() => window.open(u, '_blank', 'noopener'), i * 400));
-}
-async function openAllMail(links) {
-  await fetch('/api/open-mail', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({links})});
-}
-async function closeBrowser(){ await fetch('/api/close-browser', {method:'POST', body:'{}'}); }
-
-async function saveNotify() {
-  await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({notify: $('#notify_on').checked ? 'on' : 'off'})});
-  loadWiring();
-}
-
-async function setClipboard(on) {
-  await fetch('/api/clipboard-set', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({on})});
-  clipTick();
-}
-
-async function clipTick() {
-  try {
-    const d = await (await fetch('/api/clipboard')).json();
-    $('#clipon').checked = d.on;
-    const chip = $('#clipchip');
-    if (d.hit && d.hit.targets.length) {
-      chip.innerHTML = `<div class="card" style="border-color:var(--primary)">
-        <h2><span class="ic">📋</span> Ссылка из буфера обмена</h2>
-        ${d.hit.targets.map(t => `<div class="target">
-          <div style="flex:1"><h3>${esc(t.url)}</h3>
-            <div><span class="pill t">Золотое Яблоко</span>
-                 <span class="pill">${esc(t.domain)}</span></div></div>
-          <button class="teal" onclick="grabClip('${esc(t.url)}')">В шаг 2</button>
-        </div>`).join('')}
-        <button class="ghost" onclick="clearClip()">Скрыть</button></div>`;
-    } else chip.innerHTML = '';
-  } catch (e) {}
-  setTimeout(clipTick, 3000);
-}
-async function grabClip(url) {
-  $('#url').value = url;
-  checkSingleUrl();
-  await clearClip();
-  $('#url').scrollIntoView({behavior:'smooth', block:'center'});
-}
-async function clearClip() {
-  await fetch('/api/clipboard-clear', {method:'POST', body:'{}'});
-  $('#clipchip').innerHTML = '';
-}
-
-async function loadCampaigns() {
-  const d = await (await fetch('/api/campaigns', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})).json();
-  $('#campaigns').innerHTML = d.groups.length ? d.groups.map((g, i) => `
-    <div class="card" style="background:#0a1322">
-      <b>Ресурсов в группе: ${g.size}</b>
-      ${g.brands.map(b => `<span class="pill b">${esc(b)}</span>`).join('')}
-      ${g.registrars.map(r => `<span class="pill">${esc(r)}</span>`).join('')}
-      <div class="note" style="margin-top:8px">${g.hosts.map(h => `<code>${esc(h)}</code>`).join(' · ')}</div>
-      <table style="margin-top:11px"><tr><th>Связь</th><th>Признаки</th></tr>
-        ${g.links.map(l => `<tr><td class="note">${esc(l[0])} ↔ ${esc(l[1])}</td>
-          <td class="note">${esc(l[2].join('; '))}</td></tr>`).join('')}</table>
-      <button class="ghost" style="margin-top:11px" onclick="showComplaint(${i})">Сводная жалоба регистратору</button>
-      <pre id="camp-${i}" class="hide" style="white-space:pre-wrap;background:#0a1322;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px;margin-top:11px"></pre>
-    </div>`).join('')
-    : `<div class="empty">Кампаний пока не выявлено — дел в базе: ${d.cases}, общих признаков инфраструктуры нет.</div>`;
-  window.__CAMPS = d.groups;
-}
-function showComplaint(i) {
-  const el = document.getElementById('camp-' + i);
-  el.textContent = window.__CAMPS[i].complaint;
-  el.classList.toggle('hide');
-}
-
-async function loadRecipes() {
-  const d = await (await fetch('/api/recipes', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})).json();
-  $('#recipes').innerHTML = `<table><tr><th>Площадка</th><th>Записано шагов</th><th>Обновлено</th><th></th></tr>` +
-    d.recipes.map(r => `<tr><td>${esc(r.name)}</td>
-      <td class="${r.steps?'ok':'note'}">${r.steps || 'пока нет'}</td>
-      <td class="note">${r.updated ? esc(new Date(r.updated).toLocaleString()) : '—'}</td>
-      <td>${r.steps ? `<button class="ghost" onclick="forget('${r.id}')">Забыть</button>` : ''}</td></tr>`).join('')
-    + `</table>`;
-}
-async function forget(id) {
-  await fetch('/api/forget', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id})});
-  loadRecipes();
-}
-
-async function loadRuns() {
-  const d = await (await fetch('/api/history', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})).json();
-  if (!d.cases.length) { $('#runs').innerHTML = '<div class="empty">Жалоб пока не подавалось.</div>'; return; }
-  $('#runs').innerHTML = d.cases.map(c => {
-    const td = c.takedown || {};
-    const LABEL = {
-      suspended: ['ok', 'приостановлен регистратором'],
-      offline: ['warn', 'недоступен — домен ещё зарегистрирован'],
-      down: ['ok', 'снят'],
-      blocked: ['ok', 'заблокирован / предупреждение'],
-      'live-flagged': ['warn', 'работает, но есть в блок-листах'],
-      live: ['bad', 'работает, не заблокирован'],
-      unknown: ['note', 'недостаточно данных'],
-    };
-    const lab = LABEL[td.state] || (td.checked ? LABEL.unknown : null);
-    const state = lab ? `<span class="${lab[0]}">${lab[1]}</span>` +
-        (td.why ? ` <span class="note">— ${esc(td.why)}</span>` : '')
-      : '<span class="note">не проверялось</span>';
-    const due = c.icann_eligible_at ? new Date(c.icann_eligible_at) : null;
-    const icann = due ? (due < new Date()
-        ? '<span class="warn">можно подать жалобу в ICANN</span>'
-        : `<span class="note">ICANN доступен после ${due.toLocaleString()}</span>`) : '';
-    return `<div class="card" style="background:#0a1322">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
-        <b><code>${esc(c.url || c.host)}</code></b>
-        <span class="note">${esc(new Date(c.first_reported).toLocaleString())}</span>
+        <nav>
+          <button class="on" data-tab="report">Жалоба</button
+          ><button data-tab="settings">Настройки</button
+          ><button data-tab="history">История</button>
+        </nav>
+        <div class="brand">Цель: Золотое Яблоко</div>
       </div>
-      <div class="kv" style="margin-top:11px">
-        <b>Цель</b><span>${esc(c.brand || 'Золотое Яблоко (goldapple.ru)')}</span>
-        <b>Регистратор</b><span>${esc(c.registrar || '—')}</span>
-        <b>API блок-листов</b><span>${c.apis_ok.length ? '<span class="ok">' + esc(c.apis_ok.join(', ')) + '</span>' : '<span class="note">нет подтверждённых</span>'}</span>
-        <b>Формы вендоров</b><span><span class="ok">${c.vendors_confirmed} confirmed</span> ·
-          <span class="warn">${c.vendors_clicked} нажато без подтверждения</span> ·
-          <span class="note">всего: ${c.vendors_total}</span></span>
-        <b>Письма</b><span>отмечено отправленными: ${c.emails_sent} из ${c.emails_total}</span>
-        <b>Статус сайта</b><span>${state} ${td.checked ? '<span class="note">— проверено ' + esc(new Date(td.checked).toLocaleString()) + (td.status && td.status.length ? ', ' + esc(td.status.join(', ')) : '') + '</span>' : ''}</span>
-        <b>Эскалация</b><span>${icann || '—'}</span>
+    </header>
+    <main class="wrap">
+      <section id="report">
+        <div class="spread heading">
+          <h1>Новая жалоба</h1>
+          <button id="demo">▷ &nbsp; Учебный пример</button>
+        </div>
+        <div class="layout">
+          <aside class="stack">
+            <div class="card activeStep">
+              <h2><span class="num">01</span>Сообщение</h2>
+              <p class="sub">
+                Вставьте СМС или несколько ссылок. Официальные домены будут
+                исключены.
+              </p>
+              <textarea
+                class="gap"
+                id="sms"
+                aria-label="Текст сообщения"
+                rows="5"
+                placeholder="Золотое Яблоко • Ваш приз ждёт! Подтвердите доставку на box-demo[.]test"
+              ></textarea>
+              <button id="parse" class="dark wide gap">
+                Разобрать сообщение
+              </button>
+              <div id="signals"></div>
+              <div id="blocked"></div>
+              <div id="queueArea" hidden class="line">
+                <div class="spread">
+                  <h3>Очередь проверки</h3>
+                  <small id="count"></small>
+                </div>
+                <div id="queue" class="queue"></div>
+                <button class="wide gap" id="batch">Черновики для всех</button>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Режим работы</h3>
+              <p class="gap sub" id="mode"></p>
+              <p class="sub">
+                Страницы открываются с вашего IP или через заданный прокси.
+                Проверьте черновики перед отправкой.
+              </p>
+              <button class="link gap" data-tab="settings">
+                Перейти к настройкам →
+              </button>
+            </div>
+          </aside>
+          <div class="stack">
+            <div class="card activeStep">
+              <div class="spread">
+                <h2><span class="num">02</span>Проверка ресурса</h2>
+                <span id="state" class="pill">Ожидает ссылку</span>
+              </div>
+              <div class="field">
+                <input
+                  type="url"
+                  id="url"
+                  aria-label="Адрес ресурса"
+                  placeholder="https://box-demo.test/"
+                /><button id="collect">Собрать данные</button>
+              </div>
+              <div id="warning" class="warn" hidden></div>
+              <div id="evidence"></div>
+              <div class="spread gap">
+                <label for="desc">Описание для жалобы</label>
+                <div class="switch">
+                  <button class="sel" data-lang="ru">Русский</button
+                  ><button data-lang="en">Английский</button>
+                </div>
+              </div>
+              <textarea
+                class="gap"
+                id="desc"
+                rows="5"
+                placeholder="Здесь появится черновик. Можно написать описание вручную."
+              ></textarea>
+              <div class="spread gap">
+                <label class="check"
+                  ><input type="checkbox" id="attach" />Приложить снимки к
+                  письмам</label
+                ><small id="source">Ручное описание</small>
+              </div>
+            </div>
+            <div class="card" id="delivery">
+              <h2><span class="num">03</span>Каналы жалобы</h2>
+              <div id="local"></div>
+              <div id="deliveryOpts">
+                <label class="check gap"
+                  ><input type="checkbox" id="mail" checked />Письма
+                  регистратору, хостингу и профильным организациям</label
+                >
+                <p class="sub" id="sender"></p>
+                <label class="check gap"
+                  ><input type="checkbox" id="apis" />Списки блокировки ·
+                  Netcraft, urlscan.io, VirusTotal</label
+                >
+                <p class="sub">Сканирование urlscan.io публикует ссылку.</p>
+                <details class="gap">
+                  <summary>
+                    Формы сервисов <span class="pill" id="nforms">0</span>
+                  </summary>
+                  <div class="row">
+                    <button class="small" id="allSites">
+                      Выбрать доступные</button
+                    ><button class="small" id="noneSites">Снять выбор</button>
+                  </div>
+                  <div class="grid" id="sites"></div>
+                </details>
+              </div>
+              <div id="demoNote" class="notice" hidden>
+                Учебная проверка. Внешние запросы и отправка отключены. Письма и
+                поля форм доступны в предпросмотре.
+                <div class="gap">
+                  <button class="small" id="demoForms">
+                    Попробовать очередь CAPTCHA →
+                  </button>
+                </div>
+              </div>
+              <div class="line actions">
+                <button class="dark" id="preview">Подготовить черновики</button
+                ><button class="primary" id="send">Перейти к отправке →</button>
+              </div>
+              <div id="live" aria-live="polite"></div>
+              <div id="results"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="settings" hidden>
+        <div class="spread heading">
+          <h1>Настройки</h1>
+          <button class="dark save">Сохранить настройки</button>
+        </div>
+        <div class="layout">
+          <div class="stack">
+            <div class="card">
+              <h2>Профиль оператора</h2>
+              <label
+                >Имя в журнале<input id="operator" placeholder="Имя и фамилия"
+              /></label>
+              <label class="gap"
+                >Регион обращений<select id="country"></select
+              ></label>
+              <div class="line">
+                <h3>Защищённые домены</h3>
+                <p class="sub">
+                  Поддомены тоже защищены. Базовые шесть доменов исключить
+                  нельзя.
+                </p>
+                <textarea
+                  class="gap"
+                  id="legit_domains"
+                  rows="6"
+                  aria-label="Официальные домены"
+                ></textarea>
+              </div>
+            </div>
+            <div class="card">
+              <h2>Личные аккаунты</h2>
+              <p class="sub">
+                Для Gmail и почтовой программы. Общий ящик имеет приоритет при
+                отправке по SMTP.
+              </p>
+              <div id="identities"></div>
+              <div class="row gap">
+                <button class="small" id="addId">Добавить</button
+                ><button class="small" id="gmail">Найти в Gmail</button>
+              </div>
+              <p class="sub" id="gstatus"></p>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="spread">
+                <h2>Общий почтовый ящик</h2>
+                <span class="pill" id="mailstatus"></span>
+              </div>
+              <div class="grid">
+                <label
+                  >Сервер SMTP<input
+                    id="smtp_host"
+                    placeholder="smtp.example.org"
+                /></label>
+                <div class="grid">
+                  <label
+                    >Порт<input
+                      type="number"
+                      min="1"
+                      max="65535"
+                      id="smtp_port" /></label
+                  ><label
+                    >Шифрование<select id="smtp_security">
+                      <option>STARTTLS</option>
+                      <option>SSL</option>
+                    </select></label
+                  >
+                </div>
+                <label
+                  >Логин<input
+                    id="smtp_user"
+                    autocomplete="off"
+                    placeholder="team@example.org" /></label
+                ><label
+                  >Пароль приложения<input
+                    id="smtp_pass"
+                    type="password"
+                    autocomplete="new-password"
+                /></label>
+                <label
+                  >Адрес отправителя<input
+                    id="smtp_from"
+                    type="email"
+                    placeholder="team@example.org" /></label
+                ><label
+                  >Имя отправителя<input
+                    id="smtp_name"
+                    placeholder="Служба защиты бренда"
+                /></label>
+                <label class="span"
+                  >Подпись<textarea
+                    id="signature"
+                    rows="2"
+                    placeholder="Подпись для всех писем"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="actions gap">
+                <button id="smtpTest">Проверить подключение</button
+                ><small id="smtpResult">Вход без отправки письма</small>
+              </div>
+              <details class="gap">
+                <summary>Поиск дублей в «Отправленных» через IMAP</summary>
+                <p class="sub gap">
+                  Необязательно. Для доверенного сервера IMAP используются логин
+                  и пароль SMTP. Укажите имя папки в формате IMAP.
+                </p>
+                <div class="grid">
+                  <label
+                    >Сервер IMAP<input
+                      id="imap_host"
+                      placeholder="imap.example.org"
+                  /></label>
+                  <div class="grid">
+                    <label>Порт SSL<input id="imap_port" type="number" /></label
+                    ><label>Папка<input id="imap_folder" /></label>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div class="card">
+              <h2>Описание с помощью ИИ</h2>
+              <p class="sub">
+                При наличии ключа текст, адреса и снимки передаются провайдеру.
+                Без ключа используется локальный шаблон.
+              </p>
+              <div class="grid gap">
+                <label>Провайдер<input id="llm_provider" /></label
+                ><label
+                  >Модель с поддержкой изображений<input id="llm_model"
+                /></label>
+                <label>Адрес API<input id="llm_url" /></label
+                ><label
+                  >Ключ модели<input
+                    id="llm_key"
+                    type="password"
+                    autocomplete="new-password"
+                /></label>
+                <label class="span"
+                  >HTTP-прокси для сбора • необязательно<input
+                    id="proxy"
+                    placeholder="http://proxy.example.org:3128"
+                /></label>
+              </div>
+            </div>
+            <div class="card">
+              <h2>Формы и CAPTCHA</h2>
+              <label class="check"
+                ><input id="captcha_queue" type="checkbox" />Показывать
+                следующую вкладку с CAPTCHA</label
+              >
+              <p class="sub gap">
+                Пройдите проверку и отправьте форму на сайте. Когда сервис
+                подтвердит получение, Reactor откроет следующую ожидающую
+                вкладку. В любой момент можно перейти к ней вручную.
+              </p>
+              <label class="check line"
+                ><input id="netcraft_api_first" type="checkbox" />Предпочитать
+                официальный API Netcraft</label
+              >
+              <p class="sub gap">
+                При выборе формы Netcraft после вашего подтверждения сервис
+                получит ссылку и адрес отправителя. При успешном ответе
+                дублирующая форма не откроется.
+              </p>
+              <p class="notice">
+                Ручная проверка бесплатна. Платные сервисы распознавания не
+                подключаются. История событий хранится в деле.
+              </p>
+            </div>
+            <div class="card">
+              <h2>Ключи сервисов</h2>
+              <div class="grid">
+                <label>VirusTotal<input id="vt_key" type="password" /></label
+                ><label
+                  >urlscan.io<input id="urlscan_key" type="password" /></label
+                ><label
+                  >Google Safe Browsing<input id="gsb_key" type="password"
+                /></label>
+              </div>
+            </div>
+            <div class="card">
+              <h2>Мониторинг</h2>
+              <div class="grid">
+                <label class="check"
+                  ><input id="monitor" type="checkbox" />Проверять активные
+                  дела</label
+                ><label
+                  >Интервал в минутах<input
+                    type="number"
+                    id="monitor_minutes"
+                    min="2"
+                /></label>
+                <label class="check"
+                  ><input type="checkbox" id="notify" />Уведомления macOS</label
+                ><label class="check"
+                  ><input type="checkbox" id="clipboard" />Следить за буфером
+                  обмена macOS</label
+                >
+              </div>
+            </div>
+            <button class="dark save">Сохранить настройки</button>
+          </div>
+        </div>
+      </section>
+      <section id="history" hidden>
+        <div class="spread heading">
+          <h1>История дел</h1>
+          <div class="actions">
+            <button id="reload">Обновить</button
+            ><button class="dark" data-tab="report">К жалобе →</button>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="spread">
+              <h2 id="historyCount">Дела</h2>
+              <div class="field">
+                <input
+                  id="search"
+                  placeholder="Поиск по домену"
+                  aria-label="Поиск по домену"
+                />
+              </div>
+            </div>
+            <div class="historyRow sub">
+              <span>Домен</span><span>Схема</span><span>Активность</span
+              ><span>Письма</span><span>Статус</span><span>Дело</span>
+            </div>
+            <div id="cases"></div>
+          </div>
+          <div id="case" hidden class="card"></div>
+          <div class="card">
+            <h2>Дополнительно</h2>
+            <div class="actions">
+              <button id="recipes">Рецепты форм</button
+              ><button id="campaigns">Связанные кампании</button
+              >
+            </div>
+            <div id="extra"></div>
+          </div>
+        </div>
+      </section>
+      <footer class="spread">
+        <span>Reactor · Защита бренда</span
+        ><span>Локальный режим &nbsp;·&nbsp; 127.0.0.1:8420</span>
+      </footer>
+    </main>
+    <dialog id="modal">
+      <div class="spread">
+        <h3 id="modalTitle"></h3>
+        <button id="close" class="small">Закрыть ×</button>
       </div>
-      <div class="actions" style="margin-top:13px">
-        <button class="ghost" onclick="recheck('${esc(c.host)}', false)">Проверить статус</button>
-        <button class="ghost" onclick="recheck('${esc(c.host)}', true)"
-          title="Выполняет прямой запрос к сайту с вашего IP">Проверить + открыть HTTP</button>
-        <button class="ghost" onclick="openCase('${esc(c.host)}')">Подробности</button>
-        <button class="ghost" onclick="escalation('${esc(c.host)}')">Жалоба в ICANN</button>
-        <button class="ghost" onclick="makeBundle('${esc(c.host)}')">Пакет доказательств</button>
-      </div>
-      <div id="case-${esc(c.host)}"></div>
-    </div>`;
-  }).join('');
-}
-
-async function recheck(host, touch) {
-  if (touch && !confirm('Будет выполнен прямой HTTP-запрос на фишинговый сайт с ВАШЕГО IP-адреса.\n\n' +
-      'Остальные проверки этого не делают. Продолжить?'))
-    return;
-  const el = document.getElementById('case-' + host);
-  if (el) el.innerHTML = '<p class="note">проверка RDAP, DNS, Google Safe Browsing, urlscan.io, VirusTotal…</p>';
-  const r = await fetch('/api/recheck', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({host, touch_site: !!touch})});
-  const d = await r.json();
-  await loadRuns();
-  showSignals(host, d.check);
-}
-
-const SIGNAL_NAMES = {
-  registry: 'Реестр (RDAP)',
-  dns: 'DNS',
-  safebrowsing: 'Google Safe Browsing',
-  urlscan: 'urlscan.io',
-  vt: 'VirusTotal',
-  http: 'Прямой HTTP-запрос',
-};
-
-function showSignals(host, chk) {
-  const box = document.getElementById('case-' + host);
-  if (!box || !chk) return;
-  const rows = Object.entries(chk.signals).map(([k, v]) => {
-    let extra = '';
-    if (k === 'dns') extra = `${(v.ips||[]).join(', ')}<br><span class="note">ns: ${esc((v.ns||[]).join(', '))}</span>`
-      + (v.ns_changed ? ' <span class="warn">NS-серверы изменились</span>' : '');
-    if (k === 'registry') extra = esc((v.status||[]).join(', '));
-    if (k === 'vt' && v.ok) extra = `<span class="${v.flagged?'ok':'warn'}">вредоносных: ${v.malicious} · подозрительных: ${v.suspicious}</span> <span class="note">из ${v.harmless + v.malicious + v.suspicious} движков</span>`;
-    if (k === 'urlscan' && v.report) extra = `<a href="${esc(v.report)}" target="_blank" rel="noopener noreferrer">отчёт сканирования</a>`;
-    if (k === 'http') extra = `HTTP ${v.code}` + (v.cloudflare_warning ? ' <span class="ok">предупреждение о фишинге</span>' : '');
-    return `<tr><td>${SIGNAL_NAMES[k] || k}</td>
-      <td class="${v.ok === false ? 'note' : ''}">${esc(v.note || '')}</td>
-      <td class="note">${extra}</td></tr>`;
-  }).join('');
-  box.dataset.open = '1';
-  box.innerHTML = `<div style="margin-top:15px">
-    <h2 style="margin-bottom:8px">Сигналы проверки статуса</h2>
-    <p class="note">Обращений к фишинговому сайту не было${chk.touched_site ? ', кроме запрошенного вами прямого HTTP-запроса' : ' — мошенники не видят ваш IP'}.</p>
-    <table><tr><th>Источник</th><th>Результат</th><th>Детали</th></tr>${rows}</table>
-    <p class="note" style="margin-top:11px">Проверено: ${esc(new Date(chk.checked).toLocaleString())}.
-      <button class="ghost" onclick="openCase('${esc(host)}')">Открыть дело полностью</button></p>
-  </div>`;
-}
-
-async function openCase(host) {
-  const box = document.getElementById('case-' + host);
-  if (box.dataset.open === '1') { box.innerHTML = ''; box.dataset.open = '0'; return; }
-  const d = await (await fetch('/api/case', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({host})})).json();
-  const c = d.case || {};
-  const vendors = Object.entries(c.vendors || {}).map(([id, v]) =>
-    `<tr><td>${esc(v.name || id)}</td>
-       <td class="${v.verified?'ok':v.submitted?'warn':'note'}">${v.verified?'✓ confirmed':v.submitted?'нажато, без подтверждения':'не отправлено'}</td>
-       <td class="note">${esc(v.status || '')}</td>
-       <td class="note">${esc((v.picked||[]).join('; ')) || '—'}</td>
-       <td class="note">${v.ts ? esc(new Date(v.ts).toLocaleString()) : ''}</td></tr>`).join('');
-  const emails = Object.entries(c.emails || {}).map(([to, e]) =>
-    `<tr><td><code>${esc(to)}</code></td><td class="note">${esc(e.label||'')}</td>
-       <td><label style="display:flex;gap:6px;align-items:center;margin:0">
-         <input type="checkbox" ${e.sent?'checked':''}
-           onchange="markSent('${esc(host)}','${esc(to)}',this.checked)"> отправлено</label></td>
-       <td>${e.mailto?`<a href="${esc(e.mailto)}">Почта</a>`:''}
-           ${e.gmail?` · <a href="${esc(e.gmail)}" target="_blank" rel="noopener noreferrer">Gmail</a>`:''}</td>
-       <td class="note">${e.sent_ts ? esc(new Date(e.sent_ts).toLocaleString()) : ''}</td></tr>`).join('');
-  box.dataset.open = '1';
-  const timeline = (c.checks || []).slice().reverse().map(k =>
-    `<tr><td class="note">${esc(new Date(k.checked).toLocaleString())}</td>
-       <td>${esc(k.state)}</td><td class="note">${esc(k.why)}</td></tr>`).join('');
-  const ev = c.evidence || {};
-  const evidence = (ev.screenshot || ev.report) ? `<h2 style="margin-bottom:8px">Доказательства</h2>
-    <p class="note">Снимок получен через urlscan.io без прямого захода на сайт.</p>
-    ${ev.screenshot ? `<img src="${esc(ev.screenshot)}" alt="скриншот страницы"
-      style="max-width:420px;border:1px solid var(--line);border-radius:8px">` : ''}
-    ${ev.report ? `<p><a href="${esc(ev.report)}" target="_blank" rel="noopener noreferrer">полный отчёт urlscan.io</a></p>` : ''}` : '';
-  box.innerHTML = `<div style="margin-top:15px">
-    ${evidence}
-    ${timeline ? `<h2 style="margin-top:17px;margin-bottom:8px">История проверок</h2>
-      <table><tr><th>Время</th><th>Статус</th><th>Подробности</th></tr>${timeline}</table>` : ''}
-    <h2 style="margin-top:17px;margin-bottom:8px">Формы вендоров</h2>
-    <table><tr><th>Площадка</th><th>Итог</th><th>Подробности</th><th>Выбрано</th><th>Время</th></tr>${vendors || '<tr><td colspan="5" class="note">нет записей</td></tr>'}</table>
-    <h2 style="margin-top:17px;margin-bottom:8px">Письма жалоб</h2>
-    <p class="note">Отметьте отправленные вручную письма — дата отправки нужна для отсчёта 24 часов до жалобы в ICANN.</p>
-    <table><tr><th>Кому</th><th>Получатель</th><th>Отправлено</th><th>Открыть</th><th>Время</th></tr>${emails || '<tr><td colspan="5" class="note">нет записей</td></tr>'}</table>
-  </div>`;
-}
-
-async function makeBundle(host) {
-  const box = document.getElementById('case-' + host);
-  box.dataset.open = '1';
-  box.innerHTML = '<p class="note">сборка пакета доказательств…</p>';
-  const d = await (await fetch('/api/bundle', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({host})})).json();
-  if (d.error) { box.innerHTML = `<p class="bad">${esc(d.error)}</p>`; return; }
-  box.innerHTML = `<div style="margin-top:15px">
-    <h2 style="margin-bottom:8px">Пакет доказательств</h2>
-    <p class="note">Все собранные материалы по делу — для регистратора, банка или обращения в органы.</p>
-    <p><a href="${esc(d.download)}" download><b>${esc(d.file)}</b></a></p>
-    <table><tr><th>Файл в архиве</th></tr>${d.contents.map(f => `<tr><td><code>${esc(f)}</code></td></tr>`).join('')}</table>
-    <p class="note">Сохранено в <code>${esc(d.path)}</code>. Откройте <code>report.html</code> и распечатайте в PDF при необходимости.</p>
-    <button class="ghost" onclick="openCase('${esc(host)}')">Назад к делу</button>
-  </div>`;
-}
-
-async function escalation(host) {
-  const d = await (await fetch('/api/escalation', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({host})})).json();
-  const box = document.getElementById('case-' + host);
-  box.dataset.open = '1';
-  box.innerHTML = `<div style="margin-top:15px">
-    <h2 style="margin-bottom:8px">Эскалация в ICANN</h2>
-    ${d.ready
-      ? `<p class="ok">✓ Готово к подаче. ICANN обязывает регистратора реагировать на жалобы, если он проигнорировал обращение более 24 часов.</p>
-         <p><a href="${esc(d.form)}" target="_blank" rel="noopener noreferrer">Открыть форму жалобы ICANN</a>
-         — вставьте текст ниже.</p>`
-      : `<p class="warn">Пока не готово к подаче:</p><ul class="note">${d.blockers.map(b => `<li>${esc(b)}</li>`).join('')}</ul>`}
-    <pre style="white-space:pre-wrap;background:#0a1322;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px">${esc(d.text)}</pre>
-    <div class="actions">
-      <button class="ghost" onclick="navigator.clipboard.writeText(document.querySelector('#case-${esc(host)} pre').textContent)">Копировать текст</button>
-      <button class="ghost" onclick="openCase('${esc(host)}')">Назад к делу</button>
-    </div>
-  </div>`;
-}
-
-async function markSent(host, to, sent) {
-  await fetch('/api/mark-sent', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({host, to, sent})});
-}
-
-boot();
-liveTick();
-loadWiring();
-clipTick();
-</script>
-</body>
+      <div id="modalBody"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        all = (sel) => Array.from(document.querySelectorAll(sel));
+      const esc = (v) =>
+        String(v ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const stamp = (v) =>
+        v
+          ? new Date(v).toLocaleString("ru-RU", {
+              dateStyle: "short",
+              timeStyle: "short",
+            })
+          : "—";
+      let config,
+        sites,
+        targets = [],
+        current,
+        lang = "ru",
+        cases = [],
+        timer,
+        rows = [],
+        liveTimer;
+      function toast(s) {
+        $("toast").textContent = s;
+        $("toast").hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(() => ($("toast").hidden = true), 5300);
+      }
+      async function api(path, data) {
+        const r = await fetch(
+          "/api/" + path,
+          data === undefined
+            ? {}
+            : {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data),
+              },
+        );
+        const j = await r.json();
+        if (!r.ok || j.error)
+          throw Error(j.error || "Не удалось выполнить запрос");
+        return j;
+      }
+      window.onunhandledrejection = (e) => {
+        toast(e.reason.message);
+        e.preventDefault();
+      };
+      async function busy(id, action) {
+        let b = $(id),
+          text = b.textContent;
+        b.disabled = true;
+        b.textContent = "Подождите…";
+        try {
+          await action();
+        } finally {
+          b.textContent = text;
+          b.disabled = false;
+        }
+      }
+      function modal(title, html) {
+        $("modalTitle").textContent = title;
+        $("modalBody").innerHTML = html;
+        $("modal").showModal();
+      }
+      $("close").onclick = () => $("modal").close();
+      function tab(id) {
+        for (const name of ["report", "history", "settings"])
+          $(name).hidden = id !== name;
+        all("nav button").forEach((b) =>
+          b.classList.toggle("on", b.dataset.tab === id),
+        );
+        if (id === "history") historyLoad();
+        window.scrollTo(0, 0);
+      }
+      all("[data-tab]").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
+      const inputs =
+        "operator country imap_host imap_port imap_folder smtp_host smtp_port smtp_security smtp_user smtp_from smtp_name signature llm_provider llm_url llm_model proxy monitor_minutes".split(
+          " ",
+        );
+      const privateFields =
+        "smtp_pass llm_key vt_key urlscan_key gsb_key".split(" ");
+      const toggles = [
+        "monitor",
+        "clipboard",
+        "notify",
+        "captcha_queue",
+        "netcraft_api_first",
+      ];
+      function renderSettings() {
+        inputs.forEach((k) => ($(k).value = config[k] || ""));
+        privateFields.forEach((k) => {
+          $(k).value = "";
+          $(k).placeholder = config[k + "_set"]
+            ? "Сохранено · оставьте пустым для сохранения"
+            : "Не задан";
+          $(k).parentNode.querySelector("button")?.remove();
+          if (config[k + "_set"])
+            $(k).insertAdjacentHTML(
+              "afterend",
+              '<button type="button" class="link" onclick="this.previousElementSibling.dataset.clear=1;this.previousElementSibling.placeholder=\'Будет удалён\';this.remove()">Удалить при сохранении</button>',
+            );
+          delete $(k).dataset.clear;
+        });
+        toggles.forEach((k) => ($(k).checked = config[k] === "on"));
+        $("legit_domains").value = config.legit_domains.join("\n");
+        $("mailstatus").textContent = config.smtp_host
+          ? "SMTP настроен"
+          : "Только черновики";
+        $("sender").textContent = config.smtp_host
+          ? "Общий ящик · " + (config.smtp_from || config.reporter_email)
+          : "Без SMTP будут созданы только черновики.";
+        $("mode").textContent = config.llm_key_set
+          ? "Текст и снимки страниц будут переданы модели " +
+            config.llm_model +
+            " для анализа."
+          : "Локальный шаблон без передачи данных языковой модели.";
+        rows = config.identities.map((r) => ({ ...r }));
+        identities();
+      }
+      function identities() {
+        $("identities").innerHTML = rows
+          .map(
+            (
+              r,
+              i,
+            ) => `<div class="line"><label class="check"><input type="radio" name="account" ${i === +config.active ? "checked" : ""} onchange="config.active=${i}">Использовать аккаунт</label>
+ <input class="gap" placeholder="Почта" aria-label="Почта" value="${esc(r.email)}" oninput="rows[${i}].email=this.value">
+ <input class="gap" placeholder="Имя" aria-label="Имя" value="${esc(r.name)}" oninput="rows[${i}].name=this.value">
+ <div class="field gap"><input placeholder="Номер Gmail" aria-label="Номер Gmail" value="${esc(r.gmail_index)}" oninput="rows[${i}].gmail_index=this.value"><button class="small" onclick="rows.splice(${i},1);config.active=0;identities()">Удалить</button></div></div>`,
+          )
+          .join("");
+      }
+      $("addId").onclick = () => {
+        rows.push({});
+        identities();
+      };
+      function settings() {
+        const o = {
+          identities: rows,
+          active: config.active,
+          legit_domains: $("legit_domains")
+            .value.split(/[\s,]+/)
+            .filter(Boolean),
+          clear: privateFields.filter((k) => $(k).dataset.clear && !$(k).value),
+        };
+        for (const k of [...inputs, ...privateFields]) o[k] = $(k).value;
+        toggles.forEach((k) => (o[k] = $(k).checked ? "on" : "off"));
+        return o;
+      }
+      $("smtp_security").onchange = () =>
+        ($("smtp_port").value = $("smtp_security").value === "SSL" ? 465 : 587);
+      $("smtpTest").onclick = () =>
+        busy("smtpTest", async () => {
+          $("smtpResult").textContent = (
+            await api("smtp-test", settings())
+          ).message;
+        });
+      all(".save").forEach(
+        (b) =>
+          (b.onclick = async () => {
+            let old = config;
+            config = (await api("config", settings())).config;
+            for (let k of ["clipboard", "monitor"])
+              if (old[k] !== config[k])
+                await api(k === "monitor" ? k : k + "-set", {
+                  [k]: config[k],
+                  on: config[k] === "on",
+                });
+            renderSettings();
+            toast("Настройки сохранены");
+            if (current) loadChannels(current);
+          }),
+      );
+      $("gmail").onclick = async () => {
+        await api("detect-slots", {});
+        let h = setInterval(async () => {
+          const r = await api("detect-status");
+          $("gstatus").textContent = r.error || r.status;
+          if (!r.running) {
+            clearInterval(h);
+            rows = r.config.identities;
+            identities();
+          }
+        }, 1800);
+      };
+      function renderQueue() {
+        $("queueArea").hidden = !targets.length;
+        $("count").textContent = targets.length + " / 25";
+        $("queue").innerHTML = targets
+          .map(
+            (t, i) =>
+              `<button class="target ${current === t ? "active" : ""}" onclick="selectTarget(targets[${i}])">${esc(t.host)}<small>${esc(t.data?.scheme || t.status || "В очереди")}${t.already_reported ? " · есть в истории" : ""}</small></button>`,
+          )
+          .join("");
+      }
+      function language(l) {
+        lang = l;
+        all("[data-lang]").forEach((b) =>
+          b.classList.toggle("sel", b.dataset.lang === l),
+        );
+        $("desc").value = current?.[lang] || "";
+      }
+      all("[data-lang]").forEach(
+        (b) => (b.onclick = () => language(b.dataset.lang)),
+      );
+      $("desc").oninput = () => {
+        if (current) {
+          current[lang] = $("desc").value;
+          current.edited = true;
+        }
+      };
+      $("url").oninput = () => {
+        if (current && current.url !== $("url").value) {
+          current = null;
+          clearDetails();
+          renderQueue();
+        }
+      };
+      function clearDetails() {
+        for (const id of ["evidence", "results", "local"]) $(id).innerHTML = "";
+        $("state").className = "pill";
+        $("state").textContent = "Ожидает ссылку";
+        $("warning").hidden = true;
+        $("desc").value = "";
+        $("attach").checked = false;
+        $("attach").disabled = true;
+        $("source").textContent = "Ручное описание";
+        $("collect").textContent = "Собрать данные";
+        $("send").hidden = false;
+        $("demoNote").hidden = true;
+        $("deliveryOpts").hidden = false;
+      }
+      function selectTarget(t) {
+        clearDetails();
+        current = t;
+        $("url").value = t.url;
+        $("warning").hidden = !t.note;
+        $("warning").textContent = t.note || "";
+        $("attach").checked = !!t.attach;
+        renderQueue();
+        paint(t);
+        loadChannels(t);
+        language("ru");
+      }
+      $("attach").onchange = () => {
+        if (current) current.attach = $("attach").checked;
+      };
+      function shotHtml(t) {
+        const data = t.data;
+        return (
+          '<div class="gallery">' +
+          data.shots
+            .map(
+              (s, i) =>
+                `<button onclick="zoom(this)" title="Увеличить"><img src="/download/${esc(t.host)}/evidence/${esc(data.id)}/${esc(s.file)}" alt="${esc(s.label)}"><span>${esc(s.label)}</span></button>`,
+            )
+            .join("") +
+          "</div>"
+        );
+      }
+      function zoom(btn) {
+        let img = btn.querySelector("img");
+        modal(img.alt, `<img src="${esc(img.src)}" alt="${esc(img.alt)}">`);
+      }
+      function paint(t) {
+        if (current !== t) return;
+        let d = t.data;
+        $("collect").disabled = !!t.running;
+        $("collect").textContent =
+          d || t.status === "ошибка" ? "Собрать заново" : "Собрать данные";
+        $("state").textContent = t.status || "Ожидает проверки";
+        $("state").className =
+          "pill " + (d ? "good dot" : t.status === "ошибка" ? "bad" : "wait");
+        $("evidence").innerHTML = d
+          ? `<div class="spread resultTop"><h3>${esc(d.scheme)}</h3><small>${stamp(d.at)}</small></div>${shotHtml(t)}
+ <details><summary>Данные страницы и переходы</summary>${d.pages.map((p) => `<div><b>${p.device === "desktop" ? "Компьютер" : "Смартфон"} · ${esc(p.title)}</b><p>${esc(p.redirects.join(" → "))}</p><p>Форм: ${p.forms.length}. Поля: ${esc(p.fields.map((f) => f.label || f.name || f.type).join(", ") || "—")}</p><p>Внешние домены: ${esc(p.external.join(", ") || "—")}</p><p>Платёжные виджеты: ${esc(p.widgets.join(", ") || "—")}</p><pre>${esc(p.text)}</pre></div>`).join("")}</details>`
+          : t.message
+            ? `<div class="warn">${esc(t.message)}</div>`
+            : t.running
+              ? '<div class="notice">Снимаем версии для компьютера и смартфона. До 90 секунд на ресурс.</div>'
+              : "";
+        $("attach").disabled = !d;
+        $("source").textContent = d
+          ? d.review
+            ? "Шаблон · требует проверки"
+            : "Черновик · " + d.model
+          : "Ручное описание";
+        language(lang);
+        updateCopy();
+      }
+      async function collect(t, force = false, start = true) {
+        if (t.running) return;
+        t.running = true;
+        t.status = "собирается";
+        t.data = null;
+        t.message = "";
+        paint(t);
+        renderQueue();
+        try {
+          let r = await api("investigate", { url: t.url, force, start });
+          while (r.status === "собирается") {
+            await new Promise((res) => setTimeout(res, 850));
+            r = await api("investigate", { url: t.url, start: false });
+          }
+          t.status = r.status;
+          t.message = r.message;
+          t.data = r.data;
+          if (r.data && t.note?.includes("Сокращённая")) {
+            t.note += " Конечный адрес — " + r.data.pages[0].final_url;
+            if (t === current) $("warning").textContent = t.note;
+          }
+          if (r.data && !t.edited) {
+            t.ru = r.data.ru;
+            t.en = r.data.en;
+          }
+        } catch (e) {
+          t.status = "ошибка";
+          t.message = e.message;
+        } finally {
+          t.running = false;
+          paint(t);
+          renderQueue();
+        }
+      }
+      async function parse() {
+        const r = await api("intake", { text: $("sms").value });
+        $("signals").innerHTML =
+          '<div class="tags">' +
+          r.lures.map((l) => `<span class="tag">${esc(l)}</span>`).join("") +
+          "</div>";
+        $("blocked").innerHTML = r.blocked
+          .map(
+            (t) => `<div class="warn">${esc(t.url)} · ${esc(t.reason)}</div>`,
+          )
+          .join("");
+        targets = r.targets.slice(0, 25);
+        current = null;
+        clearDetails();
+        $("url").value = "";
+        if (r.targets.length > 25)
+          toast("В очереди первые 25 ссылок. Обработайте остальные отдельно.");
+        if (!targets.length) {
+          renderQueue();
+          if (!r.blocked.length) toast("Ссылки не найдены");
+          return;
+        }
+        selectTarget(targets[0]);
+        targets.forEach((t) => collect(t));
+      }
+      $("parse").onclick = parse;
+      $("demo").onclick = () => {
+        $("sms").value =
+          "Золотое Яблоко: розыгрыш бьюти-бокса! Подтвердите доставку приза на box-demo[.]test, sale-demo.test или pay-demo.test";
+        parse();
+      };
+      $("collect").onclick = async () => {
+        if (!current) return manual(true);
+        if (current.edited && !confirm("Заменить изменения новым описанием?"))
+          return;
+        current.edited = false;
+        collect(current, true);
+      };
+      async function manual(start) {
+        let url = $("url").value.trim();
+        if (!url) throw Error("Укажите адрес ресурса.");
+        if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+        const res = await api("channels", { url });
+        const r = await api("intake", { text: url });
+        const t = {
+          ...r.targets[0],
+          url: res.url,
+          host: new URL(res.url).hostname,
+          [lang]: $("desc").value,
+          edited: !!$("desc").value,
+        };
+        targets = [t];
+        selectTarget(t);
+        await collect(t, false, start);
+      }
+      async function loadChannels(t) {
+        let r = await api("channels", { url: t.url });
+        if (current !== t) return;
+        t.demo = r.demo;
+        $("demoNote").hidden = !r.demo;
+        $("send").hidden = r.demo;
+        $("deliveryOpts").hidden = r.demo;
+        if (r.demo) {
+          $("local").innerHTML = "";
+          return;
+        }
+        $("local").innerHTML =
+          `<details open><summary>${config.country === "RU" ? "Российские каналы" : "Каналы Малайзии"} <span class="pill">${r.entries.length}</span></summary>
+ ${r.entries
+   .map(
+     (
+       e,
+     ) => `<div class="channel"><div class="spread"><b>${esc(e.org)}</b>${e.kind === "form" ? `<a class="btn small" target="_blank" rel="noopener noreferrer" href="${esc(e.link)}">${e.prefill ? "Открыть с адресом" : "Открыть форму"} →</a>` : `<span>${esc(e.target)}</span>`}</div>
+ <p>${esc(e.when)}. ${esc(e.note)}</p><p class="sub">${esc(e.verified)}</p></div>`,
+   )
+   .join("")}
+ <h3 class="gap">Данные для ручного заполнения</h3>
+ ${["Адрес сайта", "Описание", "Почта отправителя"].map((x, i) => `<div class="copy"><div><b>${x}</b><p id="copy${i}"></p></div><button class="small" onclick="copyField(${i})">Копировать</button></div>`).join("")}</details>`;
+        updateCopy();
+      }
+      function updateCopy() {
+        if (!$("copy0") || !current) return;
+        [
+          current.url,
+          current.ru || "",
+          config.smtp_from || config.reporter_email,
+        ].forEach((v, i) => ($("copy" + i).textContent = v || "—"));
+      }
+      $("desc").addEventListener("input", updateCopy);
+      async function copyField(i) {
+        updateCopy();
+        const s = $("copy" + i).textContent;
+        if (s === "—") return toast("Сначала заполните поле");
+        await navigator.clipboard.writeText(s);
+        toast("Скопировано");
+      }
+      function chosen() {
+        return all("#sites input:checked").map((b) => b.value);
+      }
+      function siteCount() {
+        $("nforms").textContent = chosen().length;
+      }
+      $("allSites").onclick = () => {
+        all("#sites input").forEach((b) => (b.checked = !b.disabled));
+        siteCount();
+      };
+      $("noneSites").onclick = () => {
+        all("#sites input").forEach((b) => (b.checked = false));
+        siteCount();
+      };
+      function request(t, submit = false) {
+        return {
+          url: t.url,
+          ru: t.ru,
+          en: t.en,
+          attach: t.attach,
+          do_emails: t.demo || $("mail").checked,
+          do_apis: !t.demo && $("apis").checked,
+          do_browser: chosen().length > 0,
+          site_ids: chosen(),
+          prefer_netcraft:
+            !t.demo &&
+            config.netcraft_api_first === "on" &&
+            chosen().includes("netcraft"),
+          submit,
+        };
+      }
+      function results(r) {
+        if (r.error)
+          return `<p class="warn">${esc(r.url)} · ${esc(r.error)}</p>`;
+        return `<div class="line"><div class="spread"><h3>${esc(r.recon.host)}</h3><button class="small" onclick="bundle('${esc(r.recon.host)}')">Скачать доказательства ↓</button></div>
+ <p class="sub">Регистратор — ${esc(r.recon.registrar || "нет данных")} · Хостинг — ${esc(r.recon.network || "нет данных")} · Вложений в письме — ${r.attachments}</p>
+ ${r.imap_warning ? `<div class="warn">${esc(r.imap_warning)}</div>` : ""}
+ ${r.duplicates.length ? `<div class="warn">Уже отправляли по этому домену: ${esc(r.duplicates.join(", "))}</div>` : ""}
+ ${(r.notices || []).map((n) => `<p class="notice">${esc(n)}</p>`).join("")}
+ ${r.apis.map((a) => `<p>${esc(a.name)} · ${esc(a.status)} · ${esc(a.detail)}</p>`).join("")}
+ ${r.emails
+   .map(
+     (
+       e,
+     ) => `<details><summary>${esc(e.to)} · ${esc(e.label)} <span class="pill ${e.status === "SENT" ? "good" : e.status.startsWith("FAIL") ? "bad" : ""}">${esc(e.status)}</span></summary>
+ <pre>${esc(e.subject)}\n\n${esc(e.body)}</pre>
+ <div class="row"><a href="${esc(e.download)}" download>Скачать письмо (.eml)</a>
+ ${e.gmail ? `<a href="${esc(e.gmail)}" target="_blank" rel="noreferrer">Gmail</a><a href="${esc(e.mailto)}">Почтовая программа</a><button class="small" data-host="${esc(r.recon.host)}" data-to="${esc(e.to)}" onclick="mark(this)">Отметить ручную отправку</button>` : ""}</div>
+ ${e.gmail ? '<p class="sub">Gmail и почтовая программа открывают только текст. Проверьте отправителя и добавьте файлы вручную.</p>' : ""}</details>`,
+   )
+   .join("")}
+ <details open><summary>Поля формы сервиса</summary><pre>Адрес: ${esc(r.values.url)}\nБренд: ${esc(r.values.brand)}\nПочта: ${esc(r.values.email || "—")}\nКомментарий: ${esc(r.values.comment)}</pre></details>
+ ${r.manual.length ? `<details><summary>Ссылки для ручной подачи</summary>${r.manual.map(([k, u]) => `<p><a href="${esc(u)}" target="_blank" rel="noreferrer">${esc(k)} →</a></p>`).join("")}</details>` : ""}
+ ${r.browser.error ? `<p class="warn">${esc(r.browser.error)}</p>` : ""}</div>`;
+      }
+      async function mark(b) {
+        if (!confirm("Письмо действительно отправлено вручную?")) return;
+        await api("mark-sent", { host: b.dataset.host, to: b.dataset.to });
+        b.textContent = "Записано";
+        b.disabled = true;
+      }
+      async function act(submit) {
+        if (!current) {
+          await manual(false);
+          toast("Проверьте адрес и каналы перед продолжением.");
+          return;
+        }
+        const t = current;
+        if (t.running) return toast("Дождитесь завершения сбора.");
+        let obj = request(t, submit);
+        if (submit) {
+          if (
+            ![t.ru, t.en].some((x) => x?.trim()) &&
+            !confirm("Описание отсутствует. Продолжить?")
+          )
+            return;
+          let todo = [
+            obj.do_emails && config.smtp_host
+              ? "отправить письма через SMTP"
+              : obj.do_emails
+                ? "подготовить письма"
+                : "",
+            obj.do_apis ? "передать адрес сервисам блокировки" : "",
+            obj.prefer_netcraft
+              ? "передать ссылку и адрес отправителя в API Netcraft"
+              : "",
+            obj.do_browser
+              ? "открыть оставшиеся выбранные формы без отправки"
+              : "",
+          ].filter(Boolean);
+          if (!todo.length) return toast("Выберите каналы жалобы");
+          if (
+            !confirm(
+              t.url +
+                "\n\n" +
+                todo.join(", ") +
+                ".\n\nВы проверили адрес и обе версии описания?",
+            )
+          )
+            return;
+        }
+        let r = await api("report", obj);
+        if (!r.recon && r.duplicates) {
+          if (
+            !confirm(
+              "По этому домену уже отправлены письма на " +
+                r.duplicates.join(", ") +
+                ". Повторить отправку?",
+            )
+          )
+            return;
+          r = await api("report", {
+            ...obj,
+            approved_duplicates: r.duplicates,
+          });
+          if (!r.recon)
+            return toast("Список дублей изменился. Повторите проверку.");
+        }
+        if (t === current) {
+          $("results").innerHTML = results(r);
+          $("results").scrollIntoView({ block: "nearest" });
+        }
+        if (r.browser.started) watchForms(true);
+      }
+      $("preview").onclick = () => busy("preview", () => act(false));
+      $("send").onclick = () => busy("send", () => act(true));
+      $("batch").onclick = () =>
+        busy("batch", async () => {
+          if (targets.some((t) => t.running))
+            return toast("Дождитесь завершения сбора по всем ссылкам.");
+          let r = await api("report-batch", {
+            targets: targets.map((t) => ({ ...request(t), do_emails: true })),
+          });
+          $("results").innerHTML = r.results.map(results).join("");
+          $("results").scrollIntoView();
+        });
+      const formLabels = {
+        captcha: "Нужна CAPTCHA",
+        ready: "Готово",
+        confirmed: "Подтверждено",
+        manual: "Вручную",
+        skipped: "Пропущено",
+        error: "Ошибка",
+        unconfirmed: "Не подтверждено",
+        closed: "Закрыто",
+      };
+      const finished = (t) =>
+        ["skipped", "error", "confirmed", "closed"].includes(t.state);
+      function vendorRow(t, open) {
+        const actions = open && !finished(t);
+        const klass =
+          t.state === "confirmed"
+            ? "good"
+            : t.state === "error"
+              ? "bad"
+              : t.manual
+                ? "wait"
+                : "";
+        return `<div class="formRow ${actions && t.manual ? "needsHuman" : ""}" data-vendor="${esc(t.site)}">
+   <div class="spread"><b>${esc(t.name)}</b><span class="pill ${klass}">${formLabels[t.state] || "Открытие"}</span></div>
+   <p>${esc(t.status)}</p>
+   ${
+     actions
+       ? `<div class="actions gap"><button class="small dark" data-action="focus">К вкладке →</button>
+    <button class="small" data-action="check">Проверить ответ</button>
+    <button class="small link" data-action="skip">Пропустить</button></div>`
+       : ""
+   }
+   ${actions && t.note && !t.manual ? `<p class="sub">${esc(t.note)}</p>` : ""}
+ </div>`;
+      }
+      let latestSession = null,
+        revision = 0;
+      async function watchForms(reveal = false) {
+        clearTimeout(liveTimer);
+        const tick = ++revision;
+        const r = await api("browser-status");
+        if (tick !== revision) return;
+        if (r.open) liveTimer = setTimeout(() => watchForms(), 1350);
+        if (JSON.stringify(latestSession) === JSON.stringify(r)) return;
+        latestSession = r;
+        if (!r.session) return;
+        const ordered = [...r.tabs].sort(
+          (a, b) =>
+            Number(finished(a)) - Number(finished(b)) ||
+            Number(!!b.manual) - Number(!!a.manual),
+        );
+        $("live").innerHTML = `<div class="line">
+   <div class="spread"><h3>${r.demo ? "Учебная очередь CAPTCHA" : "Очередь форм"}</h3><span class="pill ${r.open ? "good dot" : ""}">${r.open ? "Сеанс открыт" : "Сеанс завершён"}</span></div>
+   <p class="sub gap">${esc(r.url)}</p>
+   <div class="formStats">
+    <div><b>${r.total}</b>Всего форм</div><div><b>${r.waiting}</b>Ручной этап</div><div><b>${r.confirmed}</b>Подтверждено</div></div>
+   ${r.open && !r.tabs.length ? '<div class="notice">Открываем вкладки в отдельном окне Chromium…</div>' : ""}
+   ${r.open && r.waiting ? `<p class="sub">${r.demo ? "Откройте макет, поставьте отметку и отправьте учебную форму. Внешних запросов нет." : "Завершите проверку в окне сервиса. Reactor отслеживает ответ сайта, не записывая содержимое CAPTCHA."}</p>` : ""}
+   ${ordered.map((t) => vendorRow(t, r.open)).join("")}
+   <div class="actions gap">
+   ${r.open && r.ready ? `<button class="primary" id="submitReady">Отправить готовые формы (${r.ready})</button>` : ""}
+   ${r.open ? '<button id="endForms">Закрыть формы</button>' : ""}
+   ${r.tabs.some((x) => x.manual) ? "<small>Ручная проверка · 0 ₽</small>" : ""}</div></div>`;
+        if ($("submitReady"))
+          $("submitReady").onclick = async () => {
+            const stages = Object.fromEntries(
+              r.tabs
+                .filter((t) => t.state === "ready" && !t.manual)
+                .map((t) => [t.site, t.stage]),
+            );
+            if (
+              !confirm(
+                "Отправить текущий этап готовых форм для " +
+                  r.url +
+                  "? Вкладки с CAPTCHA останутся ручными.",
+              )
+            )
+              return;
+            await api("submit-all", { session: r.session, stages });
+            toast("Проверяем выбранные формы");
+          };
+        if ($("endForms"))
+          $("endForms").onclick = async () => {
+            if (
+              r.waiting &&
+              !confirm(
+                "Остались ручные проверки. Завершить сеанс без их подтверждения?",
+              )
+            )
+              return;
+            await api("close-browser", { session: r.session });
+          };
+        all("#live [data-action]").forEach(
+          (button) =>
+            (button.onclick = async () => {
+              const action = button.dataset.action;
+              const site = button.closest("[data-vendor]").dataset.vendor;
+              if (
+                action === "skip" &&
+                !confirm("Исключить форму из очереди без подтверждения?")
+              )
+                return;
+              await api("form-action", { action, site, session: r.session });
+              if (action === "check")
+                toast("Проверяем ответ сайта. Повторной отправки не будет.");
+            }),
+        );
+        if (reveal) $("live").scrollIntoView({ block: "start" });
+      }
+      $("demoForms").onclick = () =>
+        busy("demoForms", async () => {
+          if (!current?.demo) return;
+          await api("demo-forms", { url: current.url });
+          await watchForms(true);
+        });
+      function captchaLog(c) {
+        if (!c.captcha_log?.length) return "";
+        return `<h3 class="line">Журнал CAPTCHA</h3>
+   ${[...c.captcha_log]
+     .reverse()
+     .map(
+       (e) =>
+         `<div class="formRow"><div class="spread"><b>${esc(e.name)}</b><span class="sub">${stamp(e.ts)} · ${esc(e.operator)} · ${e.cost_rub} ₽</span></div><p>${esc(e.status)}</p><p class="sub">${esc(e.url)}</p></div>`,
+     )
+     .join("")}`;
+      }
+      async function bundle(host) {
+        const r = await api("bundle", { host });
+        location.href = r.download;
+      }
+      async function historyLoad() {
+        cases = (await api("history", {})).cases;
+        $("historyCount").textContent = "Все дела · " + cases.length;
+        renderCases();
+      }
+      const states = {
+        live: "Доступен",
+        "live-flagged": "Есть срабатывания",
+        offline: "Вне сети",
+        blocked: "Заблокирован",
+        suspended: "Приостановлен",
+        unknown: "Нет данных",
+        down: "Недоступен",
+      };
+      function renderCases() {
+        const view = cases.filter((c) =>
+          c.host.includes($("search").value.trim().toLowerCase()),
+        );
+        $("cases").innerHTML =
+          view
+            .map(
+              (
+                c,
+              ) => `<div class="historyRow"><div><b>${esc(c.host)}</b><small>${c.host.endsWith(".test") ? "Учебная проверка" : esc(c.registrar || "")}</small></div>
+ <span>${esc(c.scheme || "—")}</span><span>${stamp(c.last_activity)}</span><span>${c.emails_sent} из ${c.emails_total}<small>отправлено</small></span><span><span class="pill">${states[c.takedown?.state] || "Без проверки"}</span></span><button class="small" onclick="openCase('${esc(c.host)}')">Открыть</button></div>`,
+            )
+            .join("") || '<p class="notice">Дел не найдено.</p>';
+      }
+      $("search").oninput = renderCases;
+      $("reload").onclick = historyLoad;
+      async function openCase(host) {
+        const c = (await api("case", { host })).case;
+        const info = Object.values(c.collections || {});
+        $("case").hidden = false;
+        $("case").innerHTML =
+          `<div class="spread"><h2>${esc(host)}</h2><div class="actions"><button id="download">Скачать доказательства ↓</button><button id="reopen" class="dark">К проверке →</button></div></div>
+ ${info.map((d) => `<h3>${esc(d.scheme)}</h3><p>${esc(d.url)}</p>${shotHtml({ host, data: d })}<p>${esc(c.descriptions?.[d.url]?.ru || d.ru)}</p>`).join("")}
+ <h3 class="line">Журнал писем</h3>${(c.mail_log || []).map((m) => `<p>${stamp(m.ts)} · ${esc(m.operator)} → ${esc(m.to)} · ${esc(m.status)}</p>`).join("") || '<p class="sub">Отправок пока нет.</p>'}
+ ${Object.entries(c.emails)
+   .map(([a, m]) => `<p>${esc(a)} · ${m.sent ? "отправлено" : "черновик"}</p>`)
+   .join("")}
+ ${captchaLog(c)}
+ ${Object.values(c.vendors)
+   .map((v) => `<p>${esc(v.name)} · ${esc(v.status)}</p>`)
+   .join("")}
+ <div class="row line">${host.endsWith(".test") ? "" : '<button id="recheck">Проверить статус</button><button id="escalate">Обращение в ICANN</button>'}<span id="verdict">${esc(c.takedown?.why || "")}</span></div>`;
+        $("download").onclick = () => bundle(host);
+        $("reopen").onclick = () => {
+          tab("report");
+          current = null;
+          clearDetails();
+          $("url").value = c.url;
+          manual(false);
+        };
+        if ($("recheck"))
+          $("recheck").onclick = () =>
+            busy("recheck", async () => {
+              const r = await api("recheck", { host });
+              $("verdict").textContent = r.check.why;
+              historyLoad();
+            });
+        if ($("escalate"))
+          $("escalate").onclick = async () => {
+            let r = await api("escalation", { host });
+            modal(
+              "Обращение в ICANN",
+              r.ready
+                ? `<pre>${esc(r.text)}</pre><a href="${esc(r.form)}" target="_blank" rel="noreferrer">Перейти к форме</a>`
+                : "Пока нет оснований для эскалации.",
+            );
+          };
+        $("case").scrollIntoView({ block: "nearest" });
+      }
+      $("recipes").onclick = async () => {
+        $("extra").innerHTML = (await api("recipes", {})).recipes
+          .map(
+            (s) =>
+              `<div class="spread line">${esc(s.name)} · шагов: ${s.steps} <button class="small" onclick="forget('${s.id}')">Забыть</button></div>`,
+          )
+          .join("");
+      };
+      async function forget(id) {
+        if (confirm("Удалить рецепт?")) {
+          await api("forget", { id });
+          $("recipes").click();
+        }
+      }
+      $("campaigns").onclick = async () => {
+        $("extra").innerHTML =
+          (await api("campaigns", {})).groups
+            .map((g) => `<pre>${esc(g.complaint)}</pre>`)
+            .join("") || '<p class="notice">Связанные кампании не найдены.</p>';
+      };
+      async function init() {
+        let b = await api("bootstrap");
+        config = b.config;
+        sites = b.sites;
+        $("country").innerHTML =
+          '<option value="">Без региональных каналов</option>' +
+          b.countries
+            .map(([k, v]) => `<option value="${k}">${esc(v)}</option>`)
+            .join("");
+        $("sites").innerHTML = sites
+          .map(
+            (s) =>
+              `<div><label class="check"><input type="checkbox" value="${s.id}" onchange="siteCount()" ${s.skip ? "disabled" : ""}>${esc(s.name)}</label><p class="sub">${esc(s.note)}</p></div>`,
+          )
+          .join("");
+        renderSettings();
+        clearDetails();
+        await watchForms();
+        setInterval(async () => {
+          if (config.clipboard !== "on" || $("sms").value) return;
+          let r = await api("clipboard");
+          if (r.hit) {
+            $("sms").value = r.hit.targets.map((t) => t.url).join("\n");
+            await api("clipboard-clear", {});
+            toast("Ссылки из буфера добавлены в поле сообщения.");
+          }
+        }, 4000);
+      }
+      init();
+    </script>
+  </body>
 </html>
