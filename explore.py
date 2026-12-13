@@ -25,6 +25,8 @@ import urllib.parse
 from datetime import datetime, timezone
 
 import reactor as fs
+import policy
+from form_queue import SNAPSHOT, PROTECTED
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "config.json")
@@ -250,11 +252,6 @@ def detect_payment_widgets(external_domains, iframes, text):
     return sorted({h for h in PAYMENT_HINTS if h in hay})
 
 
-def automate_captcha_js():
-    from automate import CAPTCHA_JS
-    return CAPTCHA_JS
-
-
 class Explorer:
     """Открывает сайт в изолированном браузере, снимает десктопные и мобильные
     скриншоты, собирает признаки страниц и обходит внутренние переходы."""
@@ -304,7 +301,7 @@ class Explorer:
             req_url = route.request.url
             parsed = urllib.parse.urlparse(req_url)
             if parsed.scheme in ("http", "https") and not self.allow_private:
-                if is_private_host(parsed.hostname):
+                if policy.official(parsed.hostname) or is_private_host(parsed.hostname):
                     self.notes.append(f"заблокирован запрос на приватный адрес: {parsed.hostname}")
                     await route.abort("blockedbyclient")
                     return
@@ -409,9 +406,9 @@ class Explorer:
 
     async def _has_captcha(self, page):
         try:
-            return bool(await page.evaluate(automate_captcha_js()))
+            return (await page.evaluate(SNAPSHOT, PROTECTED))["captcha"]
         except Exception:
-            return False
+            return True
 
     async def _goto(self, page, url, deadline):
         rem_ms = int(self._time_left(deadline) * 1000)
@@ -489,6 +486,9 @@ class Explorer:
         parsed = urllib.parse.urlparse(self.url or "")
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
             self.notes.append("некорректный URL (требуется http:// или https://)")
+            return self.pages
+        if policy.official(parsed.hostname):
+            self.notes.append("Официальный домен ЗЯ заблокирован")
             return self.pages
         if not self.allow_private and is_private_host(parsed.hostname):
             self.notes.append(

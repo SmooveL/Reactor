@@ -322,10 +322,19 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def model_enabled(cfg):
+    if cfg.get("llm_key"):
+        return True
+    return (
+        str(cfg.get("llm_provider", "")).strip().lower() == "ollama"
+        and str(cfg.get("llm_url", "")).rstrip("/") == "http://127.0.0.1:11434/v1"
+    )
+
+
 def describe(data, folder, cfg, timeout):
     pages = data["pages"]
     default = fallback(pages)
-    if not cfg.get("llm_key") or timeout < 2:
+    if not model_enabled(cfg) or timeout < 2:
         return default
     try:
         endpoint = cfg["llm_url"].rstrip("/")
@@ -367,7 +376,7 @@ def describe(data, folder, cfg, timeout):
             data=json.dumps(payload).encode(),
             headers={
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + cfg["llm_key"],
+                **({"Authorization": "Bearer " + cfg["llm_key"]} if cfg.get("llm_key") else {}),
             },
         )
         with urllib.request.build_opener(NoRedirect).open(
@@ -428,7 +437,7 @@ def run(url, cfg, reports):
     data.update(url=url, id=key, at=datetime.now(timezone.utc).isoformat())
     data.update(fallback(data["pages"]))
     remaining = 88 - (time.monotonic() - start)
-    if not demo(url) and cfg.get("llm_key") and remaining > 2:
+    if not demo(url) and model_enabled(cfg) and remaining > 2:
         model_cfg = {k: v for k, v in cfg.items() if k.startswith("llm_")}
         try:
             request = dict(
